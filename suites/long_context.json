@@ -1,0 +1,108 @@
+{
+ "category": "long_context",
+ "description": "Needle-in-haystack retrieval and many-constraints-at-once instruction following.",
+ "tasks": [
+  {
+   "id": "lc_needle_garden",
+   "difficulty": "expert",
+   "system": "Answer only using facts stated in the text. Be concise.",
+   "prompt": "Read the memo below, then answer the questions that follow.\n\nRiverside Community Garden Newsletter — Autumn Update\n\nRiverside Community Garden has completed its fifth full growing season, and the volunteer committee wanted to share a recap with all plot holders before the autumn work weekend. Membership has grown steadily since the garden's founding, and the waiting list for a plot is now the longest it has ever been. The committee is grateful to everyone who pitched in on watering duty during the dry spell in July.\n\nThe backup generator's fuel tank holds 48 gallons, which the maintenance crew confirmed is enough to run the irrigation pump for roughly four days during an outage.\n\nThis year's harvest festival drew a larger crowd than any previous one, with plot holders bringing produce ranging from heirloom tomatoes to unusually large pumpkins. The judging panel had a difficult time picking winners, and several categories ended in a tie. The compost program also expanded, with two new bins added near the toolshed to keep up with the volume of autumn leaf litter.\n\nThe security gate code for the north entrance is 3157. Plot holders should not share this code outside the garden membership, and it will be rotated again at the start of next season as usual.\n\nLooking ahead, the committee is planning a few small infrastructure projects before winter: resealing the toolshed roof, replacing a cracked section of the main water line, and adding a second rain barrel near the herb beds. None of this work requires closing the garden, so plot holders can expect normal access throughout.\n\nFinally, a staffing note: the groundskeeper's replacement starts on the second Monday of October, and will spend the first few weeks shadowing the outgoing groundskeeper before taking over full-time.\n\n---\n\n1) How many gallons does the backup generator's fuel tank hold? 2) What is the security gate code for the north entrance? 3) What day does the new groundskeeper start?",
+   "temperature": 0.2,
+   "checks": [
+    {
+     "type": "keyword_coverage",
+     "keywords": [
+      "48 gallons",
+      "3157",
+      "second Monday"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "lc_needle_helpdesk",
+   "difficulty": "expert",
+   "system": "Answer only using facts stated in the text. Be concise.",
+   "prompt": "Read the memo below, then answer the questions that follow.\n\nIT Helpdesk Migration Memo\n\nThis memo summarizes the upcoming migration of internal IT systems to the new vendor platform. The rollout has been planned for several months and most of the groundwork is already complete. Please read the whole memo, since details are scattered throughout rather than collected into one section.\n\nDuring the transition window, staff who need remote access before their account migrates should use the temporary VPN password Falcon-88Delta. This password is temporary and will stop working once your account migrates to the new platform.\n\nThe helpdesk has also been fielding questions about hardware refresh eligibility. As a reminder, laptops older than four years are eligible for replacement, and requests should go through the usual asset management portal rather than directly to the helpdesk team.\n\nThe new ticketing system goes live on the third Friday of November. Existing open tickets will be migrated automatically, so staff do not need to recreate them, but the ticket numbers will change format.\n\nSeveral teams asked about printer support during the migration. Printer maintenance requests should be sent to extension 5521, which will remain staffed throughout the transition regardless of which ticketing system is active that week.\n\nTraining sessions for the new platform will be scheduled department by department once the live date is confirmed, and recordings will be made available afterward for anyone who cannot attend live.\n\n---\n\n1) What is the temporary VPN password? 2) When does the new ticketing system go live? 3) What extension should printer maintenance requests go to?",
+   "temperature": 0.2,
+   "checks": [
+    {
+     "type": "keyword_coverage",
+     "keywords": [
+      "Falcon-88Delta",
+      "third Friday",
+      "5521"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "lc_constraints_smartwatch",
+   "difficulty": "expert",
+   "system": "Follow every requirement exactly. Re-check your answer against each one before finishing.",
+   "prompt": "Write exactly 6 sentences describing a new smartwatch for a tech blog. Requirements: mention 'battery', 'waterproof', and 'notifications'; do NOT use the words 'amazing', 'revolutionary', or 'game-changer'; keep the whole description between 60 and 100 words; write exactly 6 sentences.",
+   "temperature": 0.4,
+   "checks": [
+    {
+     "type": "keyword_coverage",
+     "keywords": [
+      "battery",
+      "waterproof",
+      "notifications"
+     ]
+    },
+    {
+     "type": "no_keywords",
+     "forbidden": [
+      "amazing",
+      "revolutionary",
+      "game-changer"
+     ]
+    },
+    {
+     "type": "word_count",
+     "min": 60,
+     "max": 100
+    },
+    {
+     "type": "sentence_count",
+     "n": 6
+    }
+   ]
+  },
+  {
+   "id": "lc_constraints_recipe",
+   "difficulty": "expert",
+   "system": "Follow every requirement exactly. Re-check your answer against each one before finishing.",
+   "prompt": "Write exactly 5 sentences introducing a recipe for a blog post. Requirements: mention 'oven', 'garlic', and 'serves four'; do NOT use the words 'delicious', 'perfect', or 'easy'; keep the whole introduction between 50 and 90 words; write exactly 5 sentences.",
+   "temperature": 0.4,
+   "checks": [
+    {
+     "type": "keyword_coverage",
+     "keywords": [
+      "oven",
+      "garlic",
+      "serves four"
+     ]
+    },
+    {
+     "type": "no_keywords",
+     "forbidden": [
+      "delicious",
+      "perfect",
+      "easy"
+     ]
+    },
+    {
+     "type": "word_count",
+     "min": 50,
+     "max": 90
+    },
+    {
+     "type": "sentence_count",
+     "n": 5
+    }
+   ]
+  }
+ ]
+}

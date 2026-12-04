@@ -1,0 +1,370 @@
+{
+ "category": "code_generation",
+ "description": "Code executed against hidden cases; SQL run on a real DB.",
+ "tasks": [
+  {
+   "id": "code_fib",
+   "difficulty": "easy",
+   "system": "You are a precise coding assistant. Return only code.",
+   "prompt": "Write a Python function `fib(n)` that returns the nth Fibonacci number iteratively in O(n) time, with a docstring and type hints.",
+   "temperature": 0.2,
+   "checks": [
+    {
+     "type": "python_func",
+     "func": "fib",
+     "cases": [
+      {
+       "args": [
+        0
+       ],
+       "expect": 0
+      },
+      {
+       "args": [
+        1
+       ],
+       "expect": 1
+      },
+      {
+       "args": [
+        2
+       ],
+       "expect": 1
+      },
+      {
+       "args": [
+        5
+       ],
+       "expect": 5
+      },
+      {
+       "args": [
+        10
+       ],
+       "expect": 55
+      },
+      {
+       "args": [
+        20
+       ],
+       "expect": 6765
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "code_valid_parens",
+   "difficulty": "medium",
+   "system": "You are a precise coding assistant. Return only code.",
+   "prompt": "Write a Python function `is_valid(s: str) -> bool` that returns True iff the brackets in s are balanced and correctly nested. Consider (), [] and {}.",
+   "temperature": 0.2,
+   "checks": [
+    {
+     "type": "python_func",
+     "func": "is_valid",
+     "cases": [
+      {
+       "args": [
+        "()"
+       ],
+       "expect": true
+      },
+      {
+       "args": [
+        "()[]{}"
+       ],
+       "expect": true
+      },
+      {
+       "args": [
+        "(]"
+       ],
+       "expect": false
+      },
+      {
+       "args": [
+        "([)]"
+       ],
+       "expect": false
+      },
+      {
+       "args": [
+        "{[]}"
+       ],
+       "expect": true
+      },
+      {
+       "args": [
+        ""
+       ],
+       "expect": true
+      },
+      {
+       "args": [
+        "("
+       ],
+       "expect": false
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "code_roman",
+   "difficulty": "medium",
+   "system": "You are a precise coding assistant. Return only code.",
+   "prompt": "Write a Python function `roman_to_int(s: str) -> int` that converts a valid Roman numeral string to an integer.",
+   "temperature": 0.2,
+   "checks": [
+    {
+     "type": "python_func",
+     "func": "roman_to_int",
+     "cases": [
+      {
+       "args": [
+        "III"
+       ],
+       "expect": 3
+      },
+      {
+       "args": [
+        "IV"
+       ],
+       "expect": 4
+      },
+      {
+       "args": [
+        "IX"
+       ],
+       "expect": 9
+      },
+      {
+       "args": [
+        "LVIII"
+       ],
+       "expect": 58
+      },
+      {
+       "args": [
+        "MCMXCIV"
+       ],
+       "expect": 1994
+      },
+      {
+       "args": [
+        "MMXXIV"
+       ],
+       "expect": 2024
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "code_merge_intervals",
+   "difficulty": "hard",
+   "system": "You are a precise coding assistant. Return only code.",
+   "prompt": "Write a Python function `merge(intervals: list[list[int]]) -> list[list[int]]` that merges all overlapping intervals and returns them sorted by start.",
+   "temperature": 0.2,
+   "checks": [
+    {
+     "type": "python_func",
+     "func": "merge",
+     "cases": [
+      {
+       "args": [
+        [
+         [
+          1,
+          3
+         ],
+         [
+          2,
+          6
+         ],
+         [
+          8,
+          10
+         ],
+         [
+          15,
+          18
+         ]
+        ]
+       ],
+       "expect": [
+        [
+         1,
+         6
+        ],
+        [
+         8,
+         10
+        ],
+        [
+         15,
+         18
+        ]
+       ]
+      },
+      {
+       "args": [
+        [
+         [
+          1,
+          4
+         ],
+         [
+          4,
+          5
+         ]
+        ]
+       ],
+       "expect": [
+        [
+         1,
+         5
+        ]
+       ]
+      },
+      {
+       "args": [
+        [
+         [
+          1,
+          4
+         ],
+         [
+          0,
+          4
+         ]
+        ]
+       ],
+       "expect": [
+        [
+         0,
+         4
+        ]
+       ]
+      },
+      {
+       "args": [
+        [
+         [
+          1,
+          4
+         ],
+         [
+          2,
+          3
+         ]
+        ]
+       ],
+       "expect": [
+        [
+         1,
+         4
+        ]
+       ]
+      },
+      {
+       "args": [
+        [
+         [
+          1,
+          4
+         ]
+        ]
+       ],
+       "expect": [
+        [
+         1,
+         4
+        ]
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "code_edit_distance",
+   "difficulty": "hard",
+   "system": "You are a precise coding assistant. Return only code.",
+   "prompt": "Write a Python function `min_distance(a: str, b: str) -> int` returning the Levenshtein edit distance between a and b (insert/delete/replace, each cost 1).",
+   "temperature": 0.2,
+   "checks": [
+    {
+     "type": "python_func",
+     "func": "min_distance",
+     "cases": [
+      {
+       "args": [
+        "horse",
+        "ros"
+       ],
+       "expect": 3
+      },
+      {
+       "args": [
+        "intention",
+        "execution"
+       ],
+       "expect": 5
+      },
+      {
+       "args": [
+        "",
+        "abc"
+       ],
+       "expect": 3
+      },
+      {
+       "args": [
+        "abc",
+        "abc"
+       ],
+       "expect": 0
+      },
+      {
+       "args": [
+        "kitten",
+        "sitting"
+       ],
+       "expect": 3
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "code_sql",
+   "difficulty": "medium",
+   "system": "You are a precise coding assistant.",
+   "prompt": "Given tables `orders(id, customer_id, total, created_at)` and `customers(id, name)`, write a SQL query returning the top 5 customers by total spend in 2024, with their name and total.",
+   "temperature": 0.2,
+   "checks": [
+    {
+     "type": "sql_sqlite",
+     "customer_names": [
+      "Alice",
+      "Bob",
+      "Carol",
+      "Dave",
+      "Eve",
+      "Frank"
+     ],
+     "expect_order": [
+      "Dave",
+      "Bob",
+      "Frank",
+      "Alice",
+      "Carol"
+     ],
+     "setup": "\n                    CREATE TABLE customers (id INTEGER, name TEXT);\n                    INSERT INTO customers VALUES\n                      (1,'Alice'),(2,'Bob'),(3,'Carol'),\n                      (4,'Dave'),(5,'Eve'),(6,'Frank');\n                    CREATE TABLE orders (id INTEGER, customer_id INTEGER,\n                                         total REAL, created_at TEXT);\n                    INSERT INTO orders VALUES\n                      (1,1,500,'2024-03-10'),(2,1,300,'2024-07-01'),\n                      (3,2,1000,'2024-05-05'),(4,3,250,'2024-02-20'),\n                      (5,4,700,'2024-01-15'),(6,4,700,'2024-11-30'),\n                      (7,5,50,'2024-06-06'),(8,6,900,'2024-09-09'),\n                      (9,1,9999,'2023-12-31');\n                "
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,60 @@
+{
+ "category": "creative_writing",
+ "description": "Free-form generation; some objectively-checkable constraints.",
+ "tasks": [
+  {
+   "id": "cw_short_story",
+   "difficulty": "easy",
+   "prompt": "Write a 400-word short story about a lighthouse keeper who discovers the light is talking back. Give it a clear beginning, middle, and end.",
+   "temperature": 0.9,
+   "checks": [
+    {
+     "type": "word_count",
+     "min": 250,
+     "max": 600
+    }
+   ],
+   "rubric": "Judge overall story quality: a clear beginning, middle and end; vivid, engaging prose; and faithfulness to the prompt (a lighthouse keeper who discovers the light talks back)."
+  },
+  {
+   "id": "cw_poem",
+   "difficulty": "easy",
+   "prompt": "Write a vivid four-stanza poem about the first snowfall in a quiet mountain town.",
+   "temperature": 0.9,
+   "checks": [
+    {
+     "type": "stanza_count",
+     "n": 4
+    }
+   ],
+   "rubric": "Judge poem quality: evocative imagery, cohesion, rhythm, and fit to the theme (first snowfall in a quiet mountain town)."
+  },
+  {
+   "id": "cw_six_word",
+   "difficulty": "hard",
+   "system": "Follow the length constraint exactly. Output only the story.",
+   "prompt": "Write a six-word story about saying goodbye. Exactly six words.",
+   "temperature": 0.8,
+   "checks": [
+    {
+     "type": "word_count",
+     "min": 6,
+     "max": 6
+    }
+   ]
+  },
+  {
+   "id": "cw_acrostic",
+   "difficulty": "hard",
+   "system": "Output only the poem, one line per letter.",
+   "prompt": "Write an acrostic poem where the first letters of the lines spell OCEAN (one line each for O, C, E, A, N).",
+   "temperature": 0.7,
+   "checks": [
+    {
+     "type": "acrostic",
+     "word": "OCEAN"
+    }
+   ]
+  }
+ ]
+}

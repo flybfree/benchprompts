@@ -1,0 +1,8 @@
+{
+ "code_fib": "```python\ndef fib(n: int) -> int:\n    a, b = 0, 1\n    for _ in range(n):\n        a, b = b, a + b\n    return a\n```",
+ "code_valid_parens": "```python\ndef is_valid(s: str) -> bool:\n    st, pair = [], {')': '(', ']': '[', '}': '{'}\n    for c in s:\n        if c in pair.values():\n            st.append(c)\n        elif c in pair:\n            if not st or st.pop() != pair[c]:\n                return False\n    return not st\n```",
+ "code_roman": "```python\ndef roman_to_int(s: str) -> int:\n    v = dict(I=1, V=5, X=10, L=50, C=100, D=500, M=1000)\n    return sum(-v[c] if i + 1 < len(s) and v[c] < v[s[i + 1]] else v[c] for i, c in enumerate(s))\n```",
+ "code_merge_intervals": "```python\ndef merge(intervals):\n    out = []\n    for a, b in sorted(intervals):\n        if out and a <= out[-1][1]:\n            out[-1][1] = max(out[-1][1], b)\n        else:\n            out.append([a, b])\n    return out\n```",
+ "code_edit_distance": "```python\ndef min_distance(a: str, b: str) -> int:\n    row = list(range(len(b) + 1))\n    for i, x in enumerate(a, 1):\n        prev, row[0] = row[0], i\n        for j, y in enumerate(b, 1):\n            prev, row[j] = row[j], min(row[j] + 1, row[j - 1] + 1, prev + (x != y))\n    return row[-1]\n```",
+ "code_sql": "```sql\nSELECT c.name, SUM(o.total) AS spend\nFROM orders o JOIN customers c ON c.id = o.customer_id\nWHERE o.created_at >= '2024-01-01' AND o.created_at < '2025-01-01'\nGROUP BY c.id, c.name\nORDER BY spend DESC\nLIMIT 5\n```"
+}

@@ -1,0 +1,110 @@
+{
+ "category": "summarization",
+ "description": "Read-heavy, short output; format and key-concept coverage.",
+ "tasks": [
+  {
+   "id": "sum_article",
+   "difficulty": "easy",
+   "prompt": "Summarize the following text in exactly three bullet points, each under 20 words:\n\nLarge language models are increasingly run on local hardware rather than in the cloud. Running a model locally keeps data on the device, removes per-token API costs, and lets teams tune latency by choosing their own hardware. The trade-off is that a single machine has fixed memory and compute, so operators must weigh model size against speed. Quantization shrinks weights to fit larger models into limited VRAM at some cost to quality, while batching improves throughput when many requests arrive at once. Benchmarking on representative tasks is the only reliable way to know whether a given model and machine meet an application's needs.",
+   "temperature": 0.3,
+   "checks": [
+    {
+     "type": "bullets",
+     "n": 3,
+     "max_words": 20
+    },
+    {
+     "type": "keyword_coverage",
+     "keywords": [
+      [
+       "privacy",
+       "on the device",
+       "on device",
+       "data stays"
+      ],
+      [
+       "cost",
+       "api costs",
+       "per-token"
+      ],
+      "quantization",
+      [
+       "batching",
+       "throughput"
+      ],
+      "benchmark"
+     ]
+    }
+   ],
+   "rubric": "Judge summary quality: faithful to the source, captures the key points, concise, and introduces no fabricated claims."
+  },
+  {
+   "id": "sum_tldr",
+   "difficulty": "medium",
+   "prompt": "Give a single-sentence TL;DR (one sentence only) of:\n\nLarge language models are increasingly run on local hardware rather than in the cloud. Running a model locally keeps data on the device, removes per-token API costs, and lets teams tune latency by choosing their own hardware. The trade-off is that a single machine has fixed memory and compute, so operators must weigh model size against speed. Quantization shrinks weights to fit larger models into limited VRAM at some cost to quality, while batching improves throughput when many requests arrive at once. Benchmarking on representative tasks is the only reliable way to know whether a given model and machine meet an application's needs.",
+   "temperature": 0.3,
+   "checks": [
+    {
+     "type": "sentence_count",
+     "n": 1,
+     "weight": 1
+    },
+    {
+     "type": "keyword_coverage",
+     "weight": 1,
+     "keywords": [
+      [
+       "local",
+       "on device"
+      ],
+      [
+       "hardware",
+       "vram",
+       "memory"
+      ],
+      [
+       "benchmark",
+       "trade-off",
+       "speed"
+      ]
+     ]
+    }
+   ],
+   "rubric": "Judge the one-sentence TL;DR: accurate, captures the core idea, and genuinely concise."
+  },
+  {
+   "id": "sum_action_items",
+   "difficulty": "hard",
+   "system": "Extract only the action items as bullet points.",
+   "prompt": "List the action items from this meeting transcript as bullet points, one per task, naming who owns each:\n\nAlright team. Priya, please finalize the Q3 budget by Friday and send it to Marcus. Marcus, once you have it, book the venue for the offsite. Dana will draft the customer email and share it for review on Thursday. We also agreed to postpone the logo redesign until next quarter.",
+   "temperature": 0.3,
+   "checks": [
+    {
+     "type": "bullets",
+     "n": 3,
+     "weight": 1
+    },
+    {
+     "type": "keyword_coverage",
+     "weight": 2,
+     "keywords": [
+      "priya",
+      "marcus",
+      "dana",
+      [
+       "budget"
+      ],
+      [
+       "venue",
+       "offsite"
+      ],
+      [
+       "email"
+      ]
+     ]
+    }
+   ],
+   "rubric": "Judge extraction quality: captures the real action items with the correct owners, omits non-actions, and invents nothing."
+  }
+ ]
+}

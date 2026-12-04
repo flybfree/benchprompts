@@ -1,0 +1,66 @@
+"""Short single-reply tasks, many per file: suites/<category>.json (ported from aibench).
+
+    {"category": "reasoning", "description": "...", "tasks": [
+      {"id": "...", "difficulty": "easy|medium|hard|expert", "system": "...", "prompt": "...",
+       "temperature": 0.2, "checks": [{"type": "...", "weight": 1, ...}]}]}
+
+Each task runs like a prompt file named after its id, but is sent verbatim (no preamble) and is
+scored from the reply text by suite_checks.py. Score = weighted mean of the checks (0-1);
+passed/total counts the checks that scored full marks."""
+import json
+from pathlib import Path
+
+import suite_checks
+
+SUITE_DIR = Path(__file__).parent / "suites"
+TIER = {"easy": 1, "medium": 2, "hard": 3, "expert": 4}
+LANG = {"python_func": "python", "sql_sqlite": "sql"}
+
+
+class Task:
+    def __init__(self, category, d):
+        self.category, self.d = category, d
+        self.stem = d["id"]            # same attribute a prompt file path has
+
+    @property
+    def meta(self):
+        lang = next((LANG[c["type"]] for c in self.d["checks"] if c["type"] in LANG), "text")
+        m = {"lang": lang, "category": self.category, "tags": self.category,
+             "tier": str(TIER[self.d["difficulty"]]), "preamble": "none"}
+        if self.d.get("system"):
+            m["system"] = self.d["system"]
+        if "temperature" in self.d:
+            m["temperature"] = self.d["temperature"]
+        return m
+
+
+def load_tasks():
+    """{task id: Task}, in file then definition order."""
+    out = {}
+    for f in sorted(SUITE_DIR.glob("*.json")):
+        s = json.loads(f.read_text(encoding="utf-8"))
+        for d in s["tasks"]:
+            if d["id"] in out:
+                raise ValueError(f"duplicate task id {d['id']} in {f.name}")
+            out[d["id"]] = Task(s["category"], d)
+    return out
+
+
+def score(task, text):
+    """-> {"passed", "total", "score", "detail": {check: bool}, "scores": {check: 0-1}, "notes"}"""
+    detail, scores, notes, acc, weights = {}, {}, [], 0.0, 0.0
+    for spec in task.d["checks"]:
+        label = spec["type"]
+        while label in detail:
+            label += "+"
+        if text.strip():
+            s, note = suite_checks.run_check(text, spec)
+        else:                          # an empty reply earns nothing, even for "avoid these words"
+            s, note = 0.0, "empty reply"
+        w = float(spec.get("weight", 1.0))
+        acc, weights = acc + w * s, weights + w
+        detail[label], scores[label] = s >= 0.999, round(s, 3)
+        notes.append(f"{label}: {note}")
+    return {"passed": sum(detail.values()), "total": len(detail),
+            "score": round(acc / weights, 3) if weights else 0.0,
+            "detail": detail, "scores": scores, "notes": notes}

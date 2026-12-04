@@ -1,0 +1,5 @@
+{
+ "sum_article": "- Local models keep data on the device and remove per-token API costs.\n- Quantization fits larger models into limited VRAM, while batching improves throughput.\n- Benchmark representative tasks to check a model and machine meet application needs.",
+ "sum_tldr": "Running models on local hardware means trading off memory and speed, so benchmark representative tasks",
+ "sum_action_items": "- Priya: finalize the Q3 budget by Friday and send it to Marcus\n- Marcus: book the offsite venue after receiving the budget\n- Dana: draft the customer email and share it for review Thursday"
+}

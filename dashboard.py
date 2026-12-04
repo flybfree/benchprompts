@@ -14,6 +14,8 @@ import csv, json, re, sys, webbrowser
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
+import suites
+
 ROOT = Path(__file__).parent
 RESULTS = ROOT / "results"
 MAX_FILE = 400_000  # characters per embedded file
@@ -90,7 +92,12 @@ def prompt_meta():
 def build_data():
     runs = [load_run(d) for d in sorted(RESULTS.iterdir()) if d.is_dir() and (d / "results.csv").exists()] if RESULTS.exists() else []
     prompts = {p.stem: read(p) for p in sorted((ROOT / "prompts").glob("*.md"))}
-    return {"runs": runs, "prompts": prompts, "rubrics": load_rubrics(), "scores": load_scores(), "promptMeta": prompt_meta()}
+    pm = prompt_meta()
+    for name, task in suites.load_tasks().items():
+        system = task.d.get("system")
+        prompts[name] = (f"[system] {system}\n\n" if system else "") + task.d["prompt"]
+        pm[name] = task.meta
+    return {"runs": runs, "prompts": prompts, "rubrics": load_rubrics(), "scores": load_scores(), "promptMeta": pm}
 
 
 def render():

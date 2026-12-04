@@ -1,0 +1,501 @@
+{
+ "category": "reasoning",
+ "description": "Multi-step math, logic and deduction with objectively-correct answers.",
+ "tasks": [
+  {
+   "id": "reason_arithmetic",
+   "difficulty": "easy",
+   "system": "Think step by step. Put the final answer on the last line.",
+   "prompt": "A store sells notebooks at 3 for $6. At that rate, how much do 10 notebooks cost, in dollars?\n\nShow your reasoning, then give the final answer on its own line.",
+   "temperature": 0.2,
+   "checks": [
+    {
+     "type": "answer_match",
+     "answers": [
+      "20"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "reason_word_problem",
+   "difficulty": "medium",
+   "system": "Think step by step. Put the final answer on the last line.",
+   "prompt": "Tom has 3 boxes of 8 pencils. He gives 4 pencils to each of his 2 sisters, then keeps the rest. How many pencils does Tom keep?\n\nShow your reasoning, then give the final answer on its own line.",
+   "temperature": 0.2,
+   "checks": [
+    {
+     "type": "answer_match",
+     "answers": [
+      "16"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "reason_sequence",
+   "difficulty": "medium",
+   "system": "Think step by step. Put the final answer on the last line.",
+   "prompt": "What is the next number in the sequence 2, 6, 12, 20, 30, ...?\n\nShow your reasoning, then give the final answer on its own line.",
+   "temperature": 0.2,
+   "checks": [
+    {
+     "type": "answer_match",
+     "answers": [
+      "42"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "reason_logic_order",
+   "difficulty": "medium",
+   "system": "Think step by step. Put the final answer on the last line.",
+   "prompt": "Anna is older than Ben. Ben is older than Cara. Dana is younger than Cara. Who is the oldest?\n\nShow your reasoning, then give the final answer on its own line.",
+   "temperature": 0.2,
+   "checks": [
+    {
+     "type": "answer_match",
+     "answers": [
+      "Anna"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "reason_rate",
+   "difficulty": "hard",
+   "system": "Think step by step. Put the final answer on the last line.",
+   "prompt": "A train travels 60 miles in 1.5 hours. At the same constant speed, how many miles does it travel in 4 hours?\n\nShow your reasoning, then give the final answer on its own line.",
+   "temperature": 0.2,
+   "checks": [
+    {
+     "type": "answer_match",
+     "answers": [
+      "160"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "reason_deduction",
+   "difficulty": "hard",
+   "system": "Think step by step. Put the final answer on the last line.",
+   "prompt": "Three friends — Red, Green, and Blue — each own a different pet: a cat, a dog, or a fish. Red owns neither the cat nor the dog. Green owns the dog. Which pet does Blue own?\n\nShow your reasoning, then give the final answer on its own line.",
+   "temperature": 0.2,
+   "checks": [
+    {
+     "type": "answer_match",
+     "answers": [
+      "cat"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "reason_hard_fractions",
+   "difficulty": "hard",
+   "system": "Think step by step. Put the final answer on the last line.",
+   "prompt": "A bakery makes 120 cookies. It sells 3/8 of them in the morning and 40% of the remaining cookies in the afternoon. How many cookies are left at the end of the day?\n\nShow your reasoning, then give the final answer on its own line.",
+   "temperature": 0.2,
+   "checks": [
+    {
+     "type": "answer_match",
+     "answers": [
+      "45"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "reason_hard_algebra",
+   "difficulty": "hard",
+   "system": "Think step by step. Put the final answer on the last line.",
+   "prompt": "A water tank is 1/4 full. After adding 15 litres it is 2/3 full. What is the tank's total capacity in litres?\n\nShow your reasoning, then give the final answer on its own line.",
+   "temperature": 0.2,
+   "checks": [
+    {
+     "type": "answer_match",
+     "answers": [
+      "36"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "reason_hard_age",
+   "difficulty": "hard",
+   "system": "Think step by step. Put the final answer on the last line.",
+   "prompt": "A father is 4 times as old as his son. In 20 years, the father will be twice as old as the son. How old is the son now?\n\nShow your reasoning, then give the final answer on its own line.",
+   "temperature": 0.2,
+   "checks": [
+    {
+     "type": "answer_match",
+     "answers": [
+      "10"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "reason_hard_ordering",
+   "difficulty": "hard",
+   "system": "Think step by step. Put the final answer on the last line.",
+   "prompt": "Five runners finished a race. Carol finished before Dan but after Eve. Alice finished last. Bob finished before Eve. Who finished first?\n\nShow your reasoning, then give the final answer on its own line.",
+   "temperature": 0.2,
+   "checks": [
+    {
+     "type": "answer_match",
+     "answers": [
+      "Bob"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "reason_hard_knights",
+   "difficulty": "hard",
+   "system": "Think step by step. Put the final answer on the last line.",
+   "prompt": "On an island, knights always tell the truth and knaves always lie. You meet two people, A and B. A says: \"B is a knave.\" B says: \"We are both knights.\" Is B a knight or a knave? Answer with one word.\n\nShow your reasoning, then give the final answer on its own line.",
+   "temperature": 0.2,
+   "checks": [
+    {
+     "type": "answer_match",
+     "answers": [
+      "knave"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "reason_hard_counting",
+   "difficulty": "hard",
+   "system": "Think step by step. Put the final answer on the last line.",
+   "prompt": "How many 3-digit numbers (100 to 999) have all distinct digits and are even?\n\nShow your reasoning, then give the final answer on its own line.",
+   "temperature": 0.2,
+   "checks": [
+    {
+     "type": "answer_match",
+     "answers": [
+      "328"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "reason_x_anagram",
+   "difficulty": "hard",
+   "system": "Think step by step. Put the final answer on the last line.",
+   "prompt": "How many distinct arrangements of the letters of the word BALLOON have no two identical letters adjacent (i.e. the two L's are not next to each other and the two O's are not next to each other)?\n\nShow your reasoning, then give the final answer on its own line.",
+   "temperature": 0.2,
+   "checks": [
+    {
+     "type": "answer_match",
+     "answers": [
+      "660"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "reason_x_crt",
+   "difficulty": "hard",
+   "system": "Think step by step. Put the final answer on the last line.",
+   "prompt": "What is the smallest positive integer that is divisible by 7 and leaves a remainder of 1 when divided by 5 and also a remainder of 1 when divided by 6?\n\nShow your reasoning, then give the final answer on its own line.",
+   "temperature": 0.2,
+   "checks": [
+    {
+     "type": "answer_match",
+     "answers": [
+      "91"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "reason_x_digits",
+   "difficulty": "hard",
+   "system": "Think step by step. Put the final answer on the last line.",
+   "prompt": "A two-digit number is 36 greater than the number formed by reversing its digits. The sum of its two digits is 10. What is the number?\n\nShow your reasoning, then give the final answer on its own line.",
+   "temperature": 0.2,
+   "checks": [
+    {
+     "type": "answer_match",
+     "answers": [
+      "73"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "reason_x_distribute",
+   "difficulty": "hard",
+   "system": "Think step by step. Put the final answer on the last line.",
+   "prompt": "In how many ways can 10 identical candies be distributed among 4 distinct children so that each child gets at least one candy?\n\nShow your reasoning, then give the final answer on its own line.",
+   "temperature": 0.2,
+   "checks": [
+    {
+     "type": "answer_match",
+     "answers": [
+      "84"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "reason_x_divisibility",
+   "difficulty": "hard",
+   "system": "Think step by step. Put the final answer on the last line.",
+   "prompt": "How many integers from 1 to 1000 inclusive are divisible by 3 or by 5 but NOT by 15?\n\nShow your reasoning, then give the final answer on its own line.",
+   "temperature": 0.2,
+   "checks": [
+    {
+     "type": "answer_match",
+     "answers": [
+      "401"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "reason_x_inclusion",
+   "difficulty": "hard",
+   "system": "Think step by step. Put the final answer on the last line.",
+   "prompt": "How many integers from 1 to 100 inclusive are divisible by 2, 3, or 5?\n\nShow your reasoning, then give the final answer on its own line.",
+   "temperature": 0.2,
+   "checks": [
+    {
+     "type": "answer_match",
+     "answers": [
+      "74"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "reason_x_mississippi",
+   "difficulty": "hard",
+   "system": "Think step by step. Put the final answer on the last line.",
+   "prompt": "How many distinct arrangements of the letters of MISSISSIPPI have no two S's adjacent?\n\nShow your reasoning, then give the final answer on its own line.",
+   "temperature": 0.2,
+   "checks": [
+    {
+     "type": "answer_match",
+     "answers": [
+      "7350"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "reason_x_dice",
+   "difficulty": "hard",
+   "system": "Think step by step. Put the final answer on the last line.",
+   "prompt": "Two fair six-sided dice are rolled. In how many of the 36 equally likely outcomes is the sum equal to 7 OR the product equal to 12?\n\nShow your reasoning, then give the final answer on its own line.",
+   "temperature": 0.2,
+   "checks": [
+    {
+     "type": "answer_match",
+     "answers": [
+      "8"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "reason_x_divisorsum",
+   "difficulty": "hard",
+   "system": "Think step by step. Put the final answer on the last line.",
+   "prompt": "What is the sum of all positive divisors of 360 (including 1 and 360)?\n\nShow your reasoning, then give the final answer on its own line.",
+   "temperature": 0.2,
+   "checks": [
+    {
+     "type": "answer_match",
+     "answers": [
+      "1170"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "reason_x_recurrence",
+   "difficulty": "hard",
+   "system": "Think step by step. Put the final answer on the last line.",
+   "prompt": "A sequence is defined by a1 = 2, a2 = 3, and a(n) = a(n-1) + a(n-2) for n >= 3. What is a8 (the 8th term)?\n\nShow your reasoning, then give the final answer on its own line.",
+   "temperature": 0.2,
+   "checks": [
+    {
+     "type": "answer_match",
+     "answers": [
+      "55"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "reason_x_sumnine",
+   "difficulty": "hard",
+   "system": "Think step by step. Put the final answer on the last line.",
+   "prompt": "How many 4-digit numbers have no digit equal to zero and have digits that sum to 9?\n\nShow your reasoning, then give the final answer on its own line.",
+   "temperature": 0.2,
+   "checks": [
+    {
+     "type": "answer_match",
+     "answers": [
+      "56"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "reason_x_banana",
+   "difficulty": "hard",
+   "system": "Think step by step. Put the final answer on the last line.",
+   "prompt": "How many distinct arrangements of the letters of BANANA have no two A's adjacent?\n\nShow your reasoning, then give the final answer on its own line.",
+   "temperature": 0.2,
+   "checks": [
+    {
+     "type": "answer_match",
+     "answers": [
+      "12"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "reason_x_houses",
+   "difficulty": "hard",
+   "system": "Think step by step. Put the final answer on the last line.",
+   "prompt": "Four houses stand in a row (positions 1 to 4), each a different colour: red, blue, green, yellow. The green house is immediately to the right of the red house. The blue house is at position 1. The yellow house is not adjacent to the green house. What colour is the house at position 2?\n\nShow your reasoning, then give the final answer on its own line.",
+   "temperature": 0.2,
+   "checks": [
+    {
+     "type": "answer_match",
+     "answers": [
+      "yellow"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "reason_expert_houses5",
+   "difficulty": "expert",
+   "system": "Think step by step. Put the final answer on the last line.",
+   "prompt": "Five houses stand in a row (positions 1 to 5), each a different colour: red, blue, green, yellow, white. The green house is immediately to the right of the red house. The blue house is at position 1. The yellow house is not adjacent to the green house. The white house is at position 5. The red house is not at position 4. What colour is the house at position 3?\n\nShow your reasoning, then give the final answer on its own line.",
+   "temperature": 0.2,
+   "checks": [
+    {
+     "type": "answer_match",
+     "answers": [
+      "red"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "reason_expert_knights3",
+   "difficulty": "expert",
+   "system": "Think step by step. Put the final answer on the last line.",
+   "prompt": "On an island, knights always tell the truth and knaves always lie. You meet three people, A, B, and C. A says: \"B is a knave, or C is a knave.\" B says: \"A is a knight.\" C says: \"A is a knave.\" Exactly one of them is a knave. Which one? Answer with one letter.\n\nShow your reasoning, then give the final answer on its own line.",
+   "temperature": 0.2,
+   "checks": [
+    {
+     "type": "answer_match",
+     "answers": [
+      "C"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "reason_expert_growth",
+   "difficulty": "expert",
+   "system": "Think step by step. Put the final answer on the last line.",
+   "prompt": "A bacteria culture starts at 500 and doubles only at the end of every 3-hour period (so it is 1,000 at hour 3, 2,000 at hour 6, and so on — it does not grow continuously between those marks). After how many hours does the population first exceed 100,000?\n\nShow your reasoning, then give the final answer on its own line.",
+   "temperature": 0.2,
+   "checks": [
+    {
+     "type": "answer_match",
+     "answers": [
+      "24"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "reason_expert_crt3",
+   "difficulty": "expert",
+   "system": "Think step by step. Put the final answer on the last line.",
+   "prompt": "What is the smallest positive integer that leaves a remainder of 2 when divided by 5, a remainder of 3 when divided by 7, and a remainder of 4 when divided by 9?\n\nShow your reasoning, then give the final answer on its own line.",
+   "temperature": 0.2,
+   "checks": [
+    {
+     "type": "answer_match",
+     "answers": [
+      "157"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "reason_expert_circular",
+   "difficulty": "expert",
+   "system": "Think step by step. Put the final answer on the last line.",
+   "prompt": "In how many distinct ways can 6 people be seated around a circular table (arrangements that are rotations of each other count as the same) if two particular people must NOT sit next to each other?\n\nShow your reasoning, then give the final answer on its own line.",
+   "temperature": 0.2,
+   "checks": [
+    {
+     "type": "answer_match",
+     "answers": [
+      "72"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "reason_expert_pipes",
+   "difficulty": "expert",
+   "system": "Think step by step. Put the final answer on the last line.",
+   "prompt": "Pipe A can fill a tank in 6 hours. Pipe B can fill the same tank in 8 hours. Pipe C, draining, can empty the full tank in 12 hours. If all three are opened together on an empty tank, how many hours does it take to fill it? Give the answer as a decimal.\n\nShow your reasoning, then give the final answer on its own line.",
+   "temperature": 0.2,
+   "checks": [
+    {
+     "type": "answer_match",
+     "answers": [
+      "4.8"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "reason_expert_bayes",
+   "difficulty": "expert",
+   "system": "Think step by step. Put the final answer on the last line.",
+   "prompt": "A factory has two machines. Machine X makes 60% of the products and has a 5% defect rate. Machine Y makes the remaining 40% and has a 10% defect rate. A product is picked at random and found defective. What is the percent probability, rounded to the nearest whole number, that it came from Machine Y?\n\nShow your reasoning, then give the final answer on its own line.",
+   "temperature": 0.2,
+   "checks": [
+    {
+     "type": "answer_match",
+     "answers": [
+      "57"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "reason_expert_factory",
+   "difficulty": "expert",
+   "system": "Think step by step. Put the final answer on the last line.",
+   "prompt": "A factory normally produces 1,440 widgets every 24-hour day at a constant rate. Due to a power outage it operates at only 75% of its normal rate for the first 8 hours of the day, then resumes its full normal rate for the rest of the day. How many widgets does it produce that day?\n\nShow your reasoning, then give the final answer on its own line.",
+   "temperature": 0.2,
+   "checks": [
+    {
+     "type": "answer_match",
+     "answers": [
+      "1320"
+     ]
+    }
+   ]
+  }
+ ]
+}

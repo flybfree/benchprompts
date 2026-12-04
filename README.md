@@ -46,6 +46,19 @@ The preamble used is `preamble.<python|node|html>.md` by language.
 Static checks for HTML/WebGL only prove required pieces are present; open `solution.html` from the
 result folders to judge correctness visually.
 
+## Short task suites
+`suites/<category>.json` holds many short single-reply tasks per file, ported from
+[aibench](https://github.com/flybfree/AIBenchmarking): code_generation (6, incl. SQL), reasoning (33),
+summarization (3), long_context (4), creative_writing (4). The prompt files above are category `coding`.
+
+- Each task runs like a prompt file named after its id, sent verbatim (no preamble) with its own
+  system message and temperature. `max_tokens` comes from the run config. No repair rounds.
+- Scored from the reply text by `suite_checks.py`: `score` (0-1) is the weighted mean of the checks;
+  `tests_passed/total` counts checks with full marks.
+- `suites/reference/` holds a full-marks reply per task for `selftest.py`.
+- Select with `--tags reasoning,summarization` or `--prompts reason_expert,code_sql`; `--tags coding`
+  runs only the prompt files. With no filter, everything runs.
+
 ## Running
     cp endpoints.example.json endpoints.json   # edit: 1-2 OpenAI-compatible endpoints
     python runner.py endpoints.json [--prompts 01,09] [--tags webgl,python] [--repeats 3]
@@ -64,7 +77,7 @@ else client-derived; see tps_source), prompt/completion tokens, compactions.
 
 ## Validate the tests / summarize
     python selftest.py                       # every check must pass its tests/<p>/reference/ solution
-    python report.py results/<run_id> --by lang   # or tags | tier | prompt
+    python report.py results/<run_id> --by category   # or lang | tags | tier | prompt
 
 ## Multi-turn
 - **Scripted turns**: separate turns in a prompt file with a line `<!-- turn -->`. Turn 1 gets the
