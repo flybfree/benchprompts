@@ -1,0 +1,17 @@
+[
+ {
+  "id": "works",
+  "label": "Works as specified",
+  "hint": "Meets the stated requirements"
+ },
+ {
+  "id": "quality",
+  "label": "Quality",
+  "hint": "Polish, edge cases, robustness"
+ },
+ {
+  "id": "code",
+  "label": "Code quality",
+  "hint": "Readable, complete, no placeholders"
+ }
+]

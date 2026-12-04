@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Falling Sand</title>
+<style>
+  body { background:#14141a; color:#eee; font-family:system-ui,sans-serif; display:flex; gap:20px; justify-content:center; padding:24px; }
+  #panel { display:flex; flex-direction:column; gap:8px; width:170px; }
+  button { padding:8px 12px; background:#23232d; color:#eee; border:1px solid #444; border-radius:6px; cursor:pointer; }
+  button.active { border-color:#e9c46a; }
+  canvas { width:400px; height:400px; image-rendering:pixelated; border:1px solid #444; background:#1e1e24; }
+</style>
+</head>
+<body>
+<div id="panel">
+  <button class="mat active" data-m="1">Sand</button>
+  <button class="mat" data-m="2">Water</button>
+  <button class="mat" data-m="3">Wall</button>
+  <button class="mat" data-m="4">Acid</button>
+  <label>Brush <input id="brush" type="range" min="1" max="8" value="3"></label>
+  <button id="pause">Pause</button>
+  <button id="clear">Clear Canvas</button>
+</div>
+<canvas id="c" width="400" height="400"></canvas>
+<script>
+const N = 100, CELL = 4, EMPTY = 0, SAND = 1, WATER = 2, WALL = 3, ACID = 4;
+const COLORS = ['#1e1e24', '#e9c46a', '#457b9d', '#6c757d', '#55ff33'];
+const canvas = document.getElementById('c'), ctx = canvas.getContext('2d');
+let grid = new Uint8Array(N * N), current = SAND, paused = false, down = false, mx = 0, my = 0;
+
+function at(x, y) { return (x < 0 || y < 0 || x >= N || y >= N) ? WALL : grid[y * N + x]; }
+function swap(x1, y1, x2, y2) {
+  const a = y1 * N + x1, b = y2 * N + x2, t = grid[a]; grid[a] = grid[b]; grid[b] = t;
+}
+function passable(v) { return v === EMPTY; }
+
+function step() {
+  for (let y = N - 2; y >= 0; y--) {
+    const leftFirst = Math.random() < 0.5;
+    for (let i = 0; i < N; i++) {
+      const x = leftFirst ? i : N - 1 - i;
+      const t = grid[y * N + x];
+      if (t === EMPTY || t === WALL) continue;
+      if (t === ACID) {
+        let hit = false;
+        for (const [dx, dy] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) {
+          const nx = x + dx, ny = y + dy, v = at(nx, ny);
+          if (nx >= 0 && ny >= 0 && nx < N && ny < N && (v === SAND || v === WALL)) {
+            grid[ny * N + nx] = EMPTY; grid[y * N + x] = EMPTY; hit = true; break;
+          }
+        }
+        if (hit) continue;
+      }
+      const below = at(x, y + 1), dir = Math.random() < 0.5 ? 1 : -1;
+      if (t === SAND) {
+        if (passable(below) || below === WATER || below === ACID) { swap(x, y, x, y + 1); continue; }
+        for (const s of [dir, -dir]) {
+          const b = at(x + s, y + 1);
+          if (b === EMPTY || b === WATER || b === ACID) { swap(x, y, x + s, y + 1); break; }
+        }
+      } else {
+        if (below === EMPTY) { swap(x, y, x, y + 1); continue; }
+        let moved = false;
+        for (const s of [dir, -dir]) {
+          if (at(x + s, y + 1) === EMPTY && at(x + s, y) === EMPTY) { swap(x, y, x + s, y + 1); moved = true; break; }
+        }
+        if (moved) continue;
+        for (const s of [dir, -dir]) {
+          let k = 0;
+          while (k < 8 && at(x + s * (k + 1), y) === EMPTY) k++;
+          if (k > 0) { swap(x, y, x + s * k, y); break; }
+        }
+      }
+    }
+  }
+}
+
+function paint() {
+  if (!down) return;
+  const r = +document.getElementById('brush').value;
+  for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+    if (dx * dx + dy * dy > r * r) continue;
+    const x = mx + dx, y = my + dy;
+    if (x < 0 || y < 0 || x >= N || y >= N) continue;
+    if (current === WALL || (grid[y * N + x] === EMPTY && Math.random() < 0.5)) grid[y * N + x] = current;
+  }
+}
+
+function draw() {
+  ctx.fillStyle = COLORS[EMPTY]; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const v = grid[y * N + x];
+    if (v) { ctx.fillStyle = COLORS[v]; ctx.fillRect(x * CELL, y * CELL, CELL, CELL); }
+  }
+}
+
+function pos(e) {
+  const r = canvas.getBoundingClientRect();
+  mx = Math.floor((e.clientX - r.left) / r.width * N); my = Math.floor((e.clientY - r.top) / r.height * N);
+}
+canvas.addEventListener('mousedown', e => { down = true; pos(e); });
+window.addEventListener('mousemove', e => { if (down) pos(e); });
+window.addEventListener('mouseup', () => { down = false; });
+document.querySelectorAll('.mat').forEach(b => b.addEventListener('click', () => {
+  current = +b.dataset.m; document.querySelectorAll('.mat').forEach(x => x.classList.toggle('active', x === b));
+}));
+document.getElementById('clear').addEventListener('click', () => { grid.fill(0); });
+const pauseBtn = document.getElementById('pause');
+pauseBtn.addEventListener('click', () => { paused = !paused; pauseBtn.textContent = paused ? 'Resume' : 'Pause'; });
+
+function frame() {
+  paint();
+  if (!paused) step();
+  draw();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

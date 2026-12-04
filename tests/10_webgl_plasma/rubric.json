@@ -1,0 +1,37 @@
+[
+ {
+  "id": "render",
+  "label": "Renders",
+  "hint": "Works with no errors, fills the window, resizes crisply (DPR)"
+ },
+ {
+  "id": "plasma",
+  "label": "Plasma quality",
+  "hint": "Attractive, smoothly animated, uses several sin/cos terms"
+ },
+ {
+  "id": "mouse",
+  "label": "Mouse warp",
+  "hint": "Mouse visibly warps the pattern; Y axis correct"
+ },
+ {
+  "id": "palettes",
+  "label": "Palettes",
+  "hint": "Three distinct palettes switch live"
+ },
+ {
+  "id": "speed",
+  "label": "Speed slider",
+  "hint": "0 to 3, 0 freezes motion, live update"
+ },
+ {
+  "id": "errors",
+  "label": "Error handling",
+  "hint": "Shader/link errors logged and shown in an overlay"
+ },
+ {
+  "id": "ui",
+  "label": "UI overlay",
+  "hint": "Semi-transparent top-left overlay, tidy and usable"
+ }
+]

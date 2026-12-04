@@ -1,0 +1,39 @@
+{
+  "temperature": 0.2,
+  "max_tokens": 65536,
+  "repeats": 3,
+  "repair": 0,
+  "compact_at": 0.8,
+  "endpoints": [
+    {
+      "name": "box-a",
+      "base_url": "http://localhost:8080/v1",
+      "api_key": "none",
+      "model": "qwen3-coder-30b-a3b",
+      "context_tokens": 32768,
+      "hardware": {
+        "gpu": "RTX 4090 24GB",
+        "system_ram_gb": 64,
+        "notes": "full GPU offload, ctx 32768"
+      },
+      "extra_body": {
+        "reasoning_effort": "medium"
+      }
+    },
+    {
+      "name": "box-b",
+      "base_url": "http://192.168.1.50:1234/v1",
+      "api_key": "none",
+      "model": "qwen3-coder-30b-a3b",
+      "context_tokens": 65536,
+      "hardware": {
+        "gpu": "2x RTX 3090 48GB",
+        "system_ram_gb": 128,
+        "notes": "tensor split"
+      },
+      "extra_body": {
+        "reasoning_effort": "medium"
+      }
+    }
+  ]
+}

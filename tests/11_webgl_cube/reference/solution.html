@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cube</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #101018; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+  #fps { position: fixed; top: 8px; left: 10px; color: #ddd; font: 13px monospace; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="fps">FPS: 0</div>
+<script>
+const canvas = document.getElementById('c'), gl = canvas.getContext("webgl"), fpsEl = document.getElementById('fps');
+const VS = `attribute vec3 a_pos; attribute vec3 a_normal; attribute vec3 a_color;
+uniform mat4 u_mvp; uniform mat3 u_normalMat; varying vec3 v_normal; varying vec3 v_color;
+void main() { gl_Position = u_mvp * vec4(a_pos, 1.0); v_normal = u_normalMat * a_normal; v_color = a_color; }`;
+const FS = `precision mediump float; varying vec3 v_normal; varying vec3 v_color;
+void main() { float l = max(dot(normalize(v_normal), normalize(vec3(0.5, 0.8, 0.6))), 0.0); gl_FragColor = vec4(v_color * (0.25 + 0.75 * l), 1.0); }`;
+function compile(type, src) {
+  const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s));
+  return s;
+}
+const prog = gl.createProgram();
+gl.attachShader(prog, compile(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, FS));
+gl.linkProgram(prog);
+if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) console.error(gl.getProgramInfoLog(prog));
+gl.useProgram(prog);
+
+const positions = new Float32Array([
+  -1,-1, 1,  1,-1, 1,  1, 1, 1, -1, 1, 1,   // front
+  -1,-1,-1, -1, 1,-1,  1, 1,-1,  1,-1,-1,   // back
+  -1, 1,-1, -1, 1, 1,  1, 1, 1,  1, 1,-1,   // top
+  -1,-1,-1,  1,-1,-1,  1,-1, 1, -1,-1, 1,   // bottom
+   1,-1,-1,  1, 1,-1,  1, 1, 1,  1,-1, 1,   // right
+  -1,-1,-1, -1,-1, 1, -1, 1, 1, -1, 1,-1    // left
+]);
+const faceNormals = [[0,0,1],[0,0,-1],[0,1,0],[0,-1,0],[1,0,0],[-1,0,0]];
+const faceColors = [[0.9,0.3,0.3],[0.3,0.9,0.3],[0.3,0.3,0.9],[0.9,0.9,0.3],[0.9,0.3,0.9],[0.3,0.9,0.9]];
+const normals = new Float32Array(72), colors = new Float32Array(72);
+for (let f = 0; f < 6; f++) for (let v = 0; v < 4; v++) for (let k = 0; k < 3; k++) {
+  normals[(f * 4 + v) * 3 + k] = faceNormals[f][k]; colors[(f * 4 + v) * 3 + k] = faceColors[f][k];
+}
+const indices = new Uint16Array(36);
+for (let f = 0; f < 6; f++) { const o = f * 4, i = f * 6; indices.set([o, o+1, o+2, o, o+2, o+3], i); }
+function attrib(name, data) {
+  const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+  const l = gl.getAttribLocation(prog, name); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 3, gl.FLOAT, false, 0, 0);
+}
+attrib("a_pos", positions); attrib("a_normal", normals); attrib("a_color", colors);
+const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices, gl.STATIC_DRAW);
+const uMvp = gl.getUniformLocation(prog, "u_mvp"), uNorm = gl.getUniformLocation(prog, "u_normalMat");
+
+function perspective(fovy, aspect, near, far) {
+  const f = 1 / Math.tan(fovy / 2), nf = 1 / (near - far);
+  return new Float32Array([f / aspect,0,0,0, 0,f,0,0, 0,0,(far + near) * nf,-1, 0,0,2 * far * near * nf,0]);
+}
+function mul(a, b) {
+  const o = new Float32Array(16);
+  for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) { let s = 0; for (let k = 0; k < 4; k++) s += a[k * 4 + r] * b[c * 4 + k]; o[c * 4 + r] = s; }
+  return o;
+}
+function translate(x, y, z) { return new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, x,y,z,1]); }
+function rotX(a) { const c = Math.cos(a), s = Math.sin(a); return new Float32Array([1,0,0,0, 0,c,s,0, 0,-s,c,0, 0,0,0,1]); }
+function rotY(a) { const c = Math.cos(a), s = Math.sin(a); return new Float32Array([c,0,-s,0, 0,1,0,0, s,0,c,0, 0,0,0,1]); }
+
+let rx = 0.5, ry = 0.7, dragging = false, lastX = 0, lastY = 0, lastInteract = -1e9, last = performance.now(), frames = 0, fpsT = last;
+canvas.addEventListener('mousedown', e => { dragging = true; lastX = e.clientX; lastY = e.clientY; lastInteract = performance.now(); });
+window.addEventListener('mousemove', e => {
+  if (!dragging) return;
+  ry += (e.clientX - lastX) * 0.01; rx += (e.clientY - lastY) * 0.01; lastX = e.clientX; lastY = e.clientY; lastInteract = performance.now();
+});
+window.addEventListener('mouseup', () => { dragging = false; lastInteract = performance.now(); });
+function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; gl.viewport(0, 0, canvas.width, canvas.height); }
+window.addEventListener('resize', resize); resize();
+gl.enable(gl.DEPTH_TEST);
+function frame(now) {
+  const dt = (now - last) / 1000; last = now;
+  if (!dragging && now - lastInteract > 2000) { ry += dt * 0.6; rx += dt * 0.25; }
+  frames++; if (now - fpsT >= 500) { fpsEl.textContent = "FPS: " + Math.round(frames * 1000 / (now - fpsT)); frames = 0; fpsT = now; }
+  gl.clearColor(0.06, 0.06, 0.09, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  const model = mul(rotX(rx), rotY(ry));
+  const mvp = mul(perspective(Math.PI / 4, canvas.width / canvas.height, 0.1, 100), mul(translate(0, 0, -6), model));
+  gl.uniformMatrix4fv(uMvp, false, mvp);
+  gl.uniformMatrix3fv(uNorm, false, new Float32Array([model[0],model[1],model[2], model[4],model[5],model[6], model[8],model[9],model[10]]));
+  gl.drawElements(gl.TRIANGLES, 36, gl.UNSIGNED_SHORT, 0);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+# local run output
+results/
+dashboard.html
+scores.json.tmp
+# machine-specific configs (only the example is tracked)
+endpoints*.json
+!endpoints.example.json

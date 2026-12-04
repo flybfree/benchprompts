@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>benchprompts dashboard</title>
+<style>
+:root{--bg:#0f1117;--panel:#171a23;--panel2:#1d212c;--line:#2a2f3d;--text:#e6e8ee;--mut:#8b93a7;--ok:#3ecf8e;--warn:#f5b942;--bad:#ef5b5b;--acc:#6ea8fe}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,Segoe UI,Roboto,sans-serif}
+header{display:flex;align-items:center;gap:16px;padding:12px 20px;border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:5;flex-wrap:wrap}
+h1{font-size:16px;margin:0;font-weight:650}
+nav{display:flex;gap:4px}
+nav button,.tab{background:none;border:1px solid transparent;color:var(--mut);padding:6px 12px;border-radius:7px;cursor:pointer;font:inherit}
+nav button:hover,.tab:hover{color:var(--text)}
+nav button.on,.tab.on{background:var(--panel2);color:var(--text);border-color:var(--line)}
+.sp{flex:1}
+select,input{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:7px;padding:5px 8px;font:inherit}
+main{padding:18px 20px;max-width:1700px;margin:0 auto}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px;margin-bottom:18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.card h3{margin:0 0 2px;font-size:15px;display:flex;align-items:center;gap:8px}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.sub{color:var(--mut);font-size:12.5px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}
+.kpi b{display:block;font-size:19px;font-variant-numeric:tabular-nums}
+.kpi span{color:var(--mut);font-size:11.5px;text-transform:uppercase;letter-spacing:.04em}
+table{border-collapse:collapse;width:100%;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+th,td{padding:7px 10px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--mut);font-weight:600;font-size:12px;cursor:pointer;user-select:none;background:var(--panel2)}
+th:hover{color:var(--text)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+tbody tr{cursor:pointer}tbody tr:hover{background:var(--panel2)}
+.pill{padding:1px 8px;border-radius:99px;font-size:12px;font-weight:600}
+.tw{overflow-x:auto;border-radius:10px}
+.bar-row{display:grid;grid-template-columns:200px 1fr;gap:12px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
+.bars{display:flex;flex-direction:column;gap:4px}
+.bar{display:flex;align-items:center;gap:8px;height:18px}
+.bar i{display:block;height:100%;border-radius:4px;min-width:2px}
+.bar span{font-size:12px;color:var(--mut);font-variant-numeric:tabular-nums;white-space:nowrap}
+.legend{display:flex;gap:16px;margin:8px 0 12px;color:var(--mut)}
+.panes{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:1100px){.panes{grid-template-columns:1fr}}
+.pane{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;min-width:0}
+.pane .tabs{display:flex;gap:4px;flex-wrap:wrap;margin:8px 0}
+.tab{padding:3px 10px;font-size:13px;border-color:var(--line)}
+.metrics{display:flex;gap:14px;flex-wrap:wrap;color:var(--mut);font-size:12.5px;margin:6px 0}
+.metrics b{color:var(--text);font-variant-numeric:tabular-nums}
+iframe{width:100%;height:640px;border:1px solid var(--line);border-radius:8px;background:#fff}
+pre{margin:0;background:#0b0d12;border:1px solid var(--line);border-radius:8px;padding:12px;overflow:auto;max-height:640px;font:12.5px/1.5 ui-monospace,Consolas,monospace;white-space:pre-wrap;word-break:break-word}
+.chk{display:grid;grid-template-columns:22px 1fr;gap:4px 8px}
+.empty{color:var(--mut);padding:30px;text-align:center}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+button.sm{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:7px;padding:4px 10px;cursor:pointer;font:inherit}
+.rub{display:grid;grid-template-columns:1fr auto;gap:8px 12px;align-items:center;margin:8px 0}
+.rbtn{display:flex;gap:4px}
+button.sm.sel0{background:color-mix(in srgb,var(--bad) 30%,transparent);border-color:var(--bad)}
+button.sm.sel1{background:color-mix(in srgb,var(--warn) 30%,transparent);border-color:var(--warn)}
+button.sm.sel2{background:color-mix(in srgb,var(--ok) 30%,transparent);border-color:var(--ok)}
+textarea{width:100%;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit;resize:vertical}
+details{margin-bottom:12px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+summary{cursor:pointer;color:var(--mut)}
+.err{color:var(--bad)}
+</style>
+</head>
+<body>
+<header>
+  <h1>benchprompts</h1>
+  <nav id="nav"></nav>
+  <span class="sp"></span>
+  <label class="sub">Run <select id="fRun"></select></label>
+  <label class="sub">Language <select id="fLang"></select></label>
+</header>
+<main id="main"></main>
+<script id="data" type="application/json">/*__DATA__*/</script>
+<script>
+const D = JSON.parse(document.getElementById('data').textContent);
+const PALETTE = ['#6ea8fe', '#f78fb3', '#f5b942', '#3ecf8e', '#b18cff', '#ff8a5c'];
+const num = x => (x === '' || x == null || isNaN(+x)) ? null : +x;
+const mean = a => { a = a.filter(v => v != null); return a.length ? a.reduce((s, v) => s + v, 0) / a.length : null; };
+const fmt = (v, d = 1) => v == null ? '–' : Number(v).toLocaleString(undefined, {maximumFractionDigits: d, minimumFractionDigits: d});
+const el = (tag, attrs = {}, ...kids) => {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === 'class') e.className = v; else if (k.startsWith('on')) e[k] = v; else if (k === 'html') e.innerHTML = v; else e.setAttribute(k, v);
+  }
+  for (const c of kids.flat()) if (c != null) e.append(c.nodeType ? c : document.createTextNode(c));
+  return e;
+};
+
+// ---- flatten
+const ALL = [];
+for (const run of D.runs) for (const r of run.rows) {
+  const ck = `${r.endpoint}|${r.prompt}|${r.repeat}`;
+  ALL.push({...r, reasoning_effort: r.reasoning_effort || 'default', run: run.id, key: `${run.id}|${ck}`, conv: run.convs[ck],
+    pct: num(r.tests_total) ? 100 * num(r.tests_passed) / num(r.tests_total) : (r.ok === 'True' ? 0 : null)});
+}
+const ENDPOINTS = [...new Set(ALL.map(r => r.endpoint))].sort();
+const color = ep => PALETTE[ENDPOINTS.indexOf(ep) % PALETTE.length];
+const byKey = Object.fromEntries(ALL.map(r => [r.key, r]));
+
+// ---- manual scoring (rubric 0/1/2 per criterion; saved to scores.json via --serve, else browser storage)
+const RUB = D.rubrics || {}, PM = D.promptMeta || {}, SC = D.scores || {};
+try {
+  const LS = JSON.parse(localStorage.getItem('bench_scores') || '{}');
+  for (const k in LS) if (!SC[k] || (LS[k].ts || 0) > (SC[k].ts || 0)) SC[k] = LS[k];
+} catch (e) {}
+const rubricFor = p => (RUB[p] && RUB[p].length ? RUB[p] : RUB._default) || [];
+const isManual = p => (PM[p] || {}).scoring === 'manual';
+function getManual(r) {
+  const t = r.conv && r.conv.turns; if (!t || !t.length) return null;
+  const e = SC[r.key + '|' + t[t.length - 1].name]; if (!e) return null;
+  const rub = rubricFor(r.prompt), vals = rub.map(c => (e.c || {})[c.id]).filter(v => v != null);
+  if (!vals.length) return null;
+  const sum = vals.reduce((a, b) => a + b, 0);
+  return {sum, max: 2 * rub.length, pct: 100 * sum / (2 * rub.length), done: vals.length === rub.length, n: rub.length, scored: vals.length};
+}
+let saveMsg = '';
+function saveScore(key, data) {
+  data.ts = Date.now(); SC[key] = data;
+  try { const LS = JSON.parse(localStorage.getItem('bench_scores') || '{}'); LS[key] = data; localStorage.setItem('bench_scores', JSON.stringify(LS)); } catch (e) {}
+  fetch('/score', {method: 'POST', body: JSON.stringify({key, data})})
+    .then(r => { saveMsg = r.ok ? 'Saved to scores.json' : 'Saved in this browser only (start with: python dashboard.py --serve)'; })
+    .catch(() => { saveMsg = 'Saved in this browser only (start with: python dashboard.py --serve)'; })
+    .finally(() => { const m = document.getElementById('saveMsg'); if (m) m.textContent = saveMsg; });
+}
+function exportScores() {
+  const a = el('a', {href: URL.createObjectURL(new Blob([JSON.stringify(SC, null, 1)], {type: 'application/json'})), download: 'scores.json'}); a.click();
+}
+function scoreView(box, r, t) {
+  const key = r.key + '|' + t.name, cur = SC[key] || {c: {}, note: ''};
+  cur.c = cur.c || {};
+  const rub = rubricFor(r.prompt), m = getManual(r);
+  box.append(el('div', {class: 'row'}, el('b', {}, `Manual score for ${t.name}`),
+    el('span', {class: 'sub'}, '0 = fails · 1 = partial · 2 = good')));
+  const grid = el('div', {class: 'rub'});
+  for (const c of rub) {
+    const v = cur.c[c.id];
+    grid.append(el('div', {}, el('div', {}, c.label), el('div', {class: 'sub'}, c.hint || '')),
+      el('div', {class: 'rbtn'}, [0, 1, 2].map(n => el('button', {class: 'sm' + (v === n ? ' sel' + n : ''), onclick: () => { cur.c[c.id] = (v === n ? null : n); saveScore(key, cur); render(); }}, ['✗ 0', '~ 1', '✓ 2'][n]))));
+  }
+  box.append(grid);
+  const ta = el('textarea', {placeholder: 'Notes (what worked, what broke)…', rows: 3}); ta.value = cur.note || '';
+  ta.onchange = () => { cur.note = ta.value; saveScore(key, cur); };
+  box.append(ta);
+  const tot = rub.reduce((a, c) => a + (cur.c[c.id] || 0), 0);
+  box.append(el('div', {class: 'row', style: 'margin-top:8px'}, el('b', {}, `Total ${tot}/${2 * rub.length}`),
+    el('span', {class: 'sub', id: 'saveMsg'}, saveMsg || 'Changes save automatically.')));
+}
+
+const S = {tab: 'results', run: 'all', lang: 'all', sort: ['run', -1], metric: 'decode_tps',
+  prompt: null, panes: [{key: null, turn: 0, view: null}, {key: null, turn: 0, view: null}]};
+
+const filtered = () => ALL.filter(r => (S.run === 'all' || r.run === S.run) && (S.lang === 'all' || r.lang === S.lang));
+const pctColor = p => p == null ? 'var(--mut)' : p >= 99.9 ? 'var(--ok)' : p >= 50 ? 'var(--warn)' : 'var(--bad)';
+
+// ---- header
+function initHeader() {
+  const fRun = $('#fRun'), fLang = $('#fLang');
+  fRun.append(el('option', {value: 'all'}, 'All runs'));
+  for (const r of [...D.runs].reverse()) fRun.append(el('option', {value: r.id}, r.id + ' · ' + [...new Set(r.rows.map(x => x.endpoint))].join(', ')));
+  fLang.append(el('option', {value: 'all'}, 'All'));
+  for (const l of [...new Set(ALL.map(r => r.lang))].sort()) fLang.append(el('option', {value: l}, l));
+  fRun.onchange = () => { S.run = fRun.value; render(); };
+  fLang.onchange = () => { S.lang = fLang.value; render(); };
+  const nav = $('#nav');
+  for (const [k, t] of [['results', 'Results'], ['charts', 'Charts'], ['outputs', 'Outputs']])
+    nav.append(el('button', {'data-t': k, onclick: () => { S.tab = k; render(); }}, t));
+}
+function $(s) { return document.querySelector(s); }
+
+// ---- results tab
+const COLS = [
+  ['run', 'Run'], ['endpoint', 'Endpoint'], ['gpu', 'GPU'], ['model', 'Model'], ['reasoning_effort', 'Effort'], ['prompt', 'Prompt'], ['lang', 'Lang'], ['tier', 'Tier'],
+  ['turns', 'Turns', 'n'], ['pct', 'Auto', 'n'], ['manual', 'Manual', 'n'], ['ttft_s', 'TTFT s', 'n'], ['prompt_tps', 'Prompt t/s', 'n'],
+  ['decode_tps', 'Decode t/s', 'n'], ['total_s', 'Total s', 'n'], ['completion_tokens', 'Out tok', 'n'], ['compactions', 'Compact', 'n'],
+  ['peak_context_tokens', 'Peak ctx', 'n'], ['finish_reason', 'Finish']];
+
+function summaryCards(rows) {
+  const wrap = el('div', {class: 'cards'});
+  for (const ep of ENDPOINTS) {
+    const rs = rows.filter(r => r.endpoint === ep); if (!rs.length) continue;
+    const last = rs[rs.length - 1];
+    const ok = rs.filter(r => r.ok === 'True');
+    const ms = rs.map(getManual).filter(x => x && x.done);
+    wrap.append(el('div', {class: 'card'},
+      el('h3', {}, el('span', {class: 'dot', style: `background:${color(ep)}`}), ep),
+      el('div', {class: 'sub'}, `${last.model} · ${last.gpu || '?'}${last.vram_gb ? ' ' + last.vram_gb + ' GB VRAM' : ''}${last.system_ram_gb ? ' · ' + last.system_ram_gb + ' GB RAM' : ''}${last.hw_notes ? ' · ' + last.hw_notes : ''} · effort: ${last.reasoning_effort}`),
+      el('div', {class: 'kpis'},
+        kpi(fmt(mean(rs.filter(r => !isManual(r.prompt)).map(r => r.pct)), 0) + '%', 'avg auto score'),
+        kpi(fmt(mean(ok.map(r => num(r.decode_tps)))), 'decode t/s'),
+        kpi(fmt(mean(ok.map(r => num(r.prompt_tps))), 0), 'prompt t/s'),
+        kpi(fmt(mean(ok.map(r => num(r.ttft_s))), 2) + 's', 'ttft'),
+      ),
+      el('div', {class: 'sub', style: 'margin-top:10px'}, `${rs.length} conversation(s) · ${rs.length - ok.length} failed · ${rs.reduce((s, r) => s + (num(r.compactions) || 0), 0)} compactions · manual ${ms.length ? fmt(mean(ms.map(x => x.pct)), 0) + '% over ' + ms.length + ' scored' : 'none scored yet'}`)));
+  }
+  return wrap;
+}
+const kpi = (v, l) => el('div', {class: 'kpi'}, el('b', {}, v), el('span', {}, l));
+
+function resultsTab(m) {
+  const rows = filtered();
+  if (!rows.length) { m.append(el('div', {class: 'empty'}, 'No results yet. Run the runner, then refresh.')); return; }
+  m.append(summaryCards(rows));
+  const [sk, sd] = S.sort;
+  const val = r => sk === 'manual' ? (getManual(r) || {}).pct : sk === 'pct' ? r.pct : (['turns', 'ttft_s', 'prompt_tps', 'decode_tps', 'total_s', 'completion_tokens', 'compactions', 'peak_context_tokens'].includes(sk) ? num(r[sk]) : r[sk]);
+  const sorted = [...rows].sort((a, b) => { const x = val(a), y = val(b); return (x == null) - (y == null) || (x > y ? 1 : x < y ? -1 : 0) * sd; });
+  const thead = el('tr', {}, COLS.map(([k, t, c]) => el('th', {class: c || '', onclick: () => { S.sort = [k, S.sort[0] === k ? -S.sort[1] : 1]; render(); }}, t + (sk === k ? (sd > 0 ? ' ▲' : ' ▼') : ''))));
+  const tb = el('tbody');
+  for (const r of sorted) {
+    const cells = COLS.map(([k, , c]) => {
+      let v = r[k], style = '', cls = c || '';
+      if (k === 'endpoint') return el('td', {}, el('span', {class: 'dot', style: `background:${color(r.endpoint)};margin-right:6px`}), r.endpoint);
+if (k === 'manual') { const g = getManual(r); return el('td', {class: 'n'}, g ? el('span', {class: 'pill', title: g.done ? '' : `${g.scored}/${g.n} criteria scored`, style: `color:${pctColor(g.pct)};background:color-mix(in srgb,${pctColor(g.pct)} 16%,transparent)`}, `${g.sum}/${g.max}${g.done ? '' : '*'}`) : (isManual(r.prompt) ? el('span', {class: 'sub'}, 'to score') : '–')); }
+      if (k === 'pct') return el('td', {class: 'n', title: isManual(r.prompt) ? 'Static checks only; this prompt is scored manually' : ''}, r.pct == null ? '–' : el('span', {class: 'pill', style: `color:${isManual(r.prompt) ? 'var(--mut)' : pctColor(r.pct)};background:color-mix(in srgb,${isManual(r.prompt) ? 'var(--mut)' : pctColor(r.pct)} 16%,transparent)`}, `${r.tests_passed}/${r.tests_total || '?'}${isManual(r.prompt) ? ' static' : ''}`));
+      if (['ttft_s', 'total_s'].includes(k)) v = fmt(num(v), 2); else if (['prompt_tps', 'decode_tps'].includes(k)) v = fmt(num(v), 1);
+      else if (['completion_tokens', 'peak_context_tokens'].includes(k)) v = fmt(num(v), 0);
+      if (k === 'finish_reason' && v === 'length') style = 'color:var(--bad);font-weight:600';
+      if (k === 'compactions' && num(v) > 0) style = 'color:var(--warn);font-weight:600';
+      return el('td', {class: cls, style}, v === '' || v == null ? '–' : v);
+    });
+    if (r.ok !== 'True') cells[0].title = r.error;
+    tb.append(el('tr', {onclick: () => openOutput(r)}, cells));
+  }
+  m.append(el('div', {class: 'tw'}, el('table', {}, el('thead', {}, thead), tb)));
+  m.append(el('div', {class: 'row', style: 'margin-top:12px'}, el('button', {class: 'sm', onclick: exportScores}, 'Export scores.json')));
+  m.append(el('div', {class: 'sub', style: 'margin-top:8px'}, 'Click a row to view its output. Auto = automated checks on the final turn (grey “static” = presence checks only; those prompts are scored by you in Outputs → Score). Manual = your rubric total (* = partly scored). Red “length” = hit the token limit.'));
+}
+
+// ---- charts tab
+const METRICS = {decode_tps: ['Decode speed (tokens/s)', 1], prompt_tps: ['Prompt processing (tokens/s)', 0], ttft_s: ['Time to first token (s)', 2],
+  total_s: ['Total time (s)', 1], pct: ['Score (% of checks passed)', 0], completion_tokens: ['Output tokens', 0], compactions: ['Compactions', 1], manual: ['Manual score (% of rubric)', 0]};
+function chartsTab(m) {
+  const rows = filtered();
+  if (!rows.length) { m.append(el('div', {class: 'empty'}, 'No results yet.')); return; }
+  const sel = el('select', {onchange: e => { S.metric = e.target.value; render(); }}, Object.entries(METRICS).map(([k, [t]]) => el('option', {value: k, ...(k === S.metric ? {selected: ''} : {})}, t)));
+  m.append(el('div', {class: 'row'}, el('b', {}, 'Metric'), sel));
+  m.append(el('div', {class: 'legend'}, ENDPOINTS.filter(e => rows.some(r => r.endpoint === e)).map(e => el('span', {}, el('span', {class: 'dot', style: `background:${color(e)};margin-right:6px`}), e))));
+  const get = r => S.metric === 'pct' ? (isManual(r.prompt) ? null : r.pct) : S.metric === 'manual' ? (getManual(r) || {}).pct : num(r[S.metric]);
+  const prompts = [...new Set(rows.map(r => r.prompt))].sort();
+  const data = prompts.map(p => ENDPOINTS.map(e => [e, mean(rows.filter(r => r.prompt === p && r.endpoint === e && (S.metric === 'pct' || S.metric === 'manual' || r.ok === 'True')).map(get))]));
+  const max = Math.max(...data.flat().map(d => d[1] || 0), 1e-9);
+  prompts.forEach((p, i) => {
+    const bars = data[i].filter(d => d[1] != null).map(([e, v]) => el('div', {class: 'bar'}, el('i', {style: `width:${Math.max(0.5, 100 * v / max) * 0.8}%;background:${color(e)}`}), el('span', {}, fmt(v, METRICS[S.metric][1]))));
+    m.append(el('div', {class: 'bar-row'}, el('div', {}, p), el('div', {class: 'bars'}, bars.length ? bars : el('span', {class: 'sub'}, 'no data'))));
+  });
+  m.append(el('div', {class: 'sub', style: 'margin-top:10px'}, 'Bars are means over the filtered runs and repeats. Failed requests are excluded from speed metrics.'));
+}
+
+// ---- outputs tab
+function openOutput(r) {
+  S.prompt = r.prompt; S.tab = 'outputs';
+  S.panes[0] = {key: r.key, turn: 0, view: null};
+  const other = latestPerEndpoint(r.prompt).find(x => x.endpoint !== r.endpoint);
+  S.panes[1] = {key: other ? other.key : null, turn: 0, view: null};
+  render();
+}
+function latestPerEndpoint(prompt) {
+  const m = new Map();
+  for (const r of filtered().filter(r => r.prompt === prompt && r.conv)) m.set(r.endpoint, r);   // later rows override earlier
+  return [...m.values()];
+}
+function outputsTab(m) {
+  const prompts = [...new Set(filtered().filter(r => r.conv).map(r => r.prompt))].sort();
+  if (!prompts.length) { m.append(el('div', {class: 'empty'}, 'No saved outputs for the current filter.')); return; }
+  if (!prompts.includes(S.prompt)) {
+    S.prompt = prompts[0];
+    const l = latestPerEndpoint(S.prompt);
+    S.panes[0] = {key: l[0]?.key || null, turn: 0, view: null}; S.panes[1] = {key: l[1]?.key || null, turn: 0, view: null};
+  }
+  const sel = el('select', {onchange: e => {
+    S.prompt = e.target.value; const l = latestPerEndpoint(S.prompt);
+    S.panes[0] = {key: l[0]?.key || null, turn: 0, view: null}; S.panes[1] = {key: l[1]?.key || null, turn: 0, view: null}; render();
+  }}, prompts.map(p => el('option', {value: p, ...(p === S.prompt ? {selected: ''} : {})}, p)));
+  m.append(el('div', {class: 'row'}, el('b', {}, 'Prompt'), sel));
+  if (D.prompts[S.prompt]) m.append(el('details', {}, el('summary', {}, 'Show prompt text'), el('pre', {style: 'margin-top:8px'}, D.prompts[S.prompt])));
+  const panes = el('div', {class: 'panes'});
+  panes.append(paneView(0), paneView(1));
+  m.append(panes);
+}
+function paneView(i) {
+  const P = S.panes[i], box = el('div', {class: 'pane'});
+  const opts = filtered().filter(r => r.prompt === S.prompt && r.conv);
+  const sel = el('select', {onchange: e => { S.panes[i] = {key: e.target.value || null, turn: 0, view: null}; render(); }},
+    el('option', {value: ''}, '— none —'),
+    opts.map(r => el('option', {value: r.key, ...(r.key === P.key ? {selected: ''} : {})}, `${r.endpoint} · ${r.run} · r${r.repeat} · ${r.tests_passed}/${r.tests_total || '?'}`)));
+  box.append(el('div', {class: 'row', style: 'margin:0'}, el('span', {class: 'dot', style: `background:${P.key && byKey[P.key] ? color(byKey[P.key].endpoint) : 'var(--line)'}`}), sel));
+  const r = P.key && byKey[P.key];
+  if (!r) { box.append(el('div', {class: 'empty'}, i ? 'Pick a second result to compare side by side.' : 'No result selected.')); return box; }
+  box.append(el('div', {class: 'metrics'},
+    el('span', {}, r.model), el('span', {}, `${r.gpu}${r.vram_gb ? ' ' + r.vram_gb + 'GB' : ''}`),
+    el('span', {}, 'TTFT ', el('b', {}, fmt(num(r.ttft_s), 2) + 's')), el('span', {}, 'prompt ', el('b', {}, fmt(num(r.prompt_tps), 0) + ' t/s')),
+    el('span', {}, 'decode ', el('b', {}, fmt(num(r.decode_tps), 1) + ' t/s')), el('span', {}, 'total ', el('b', {}, fmt(num(r.total_s), 1) + 's')),
+    el('span', {}, 'out ', el('b', {}, fmt(num(r.completion_tokens), 0) + ' tok')),
+    r.finish_reason === 'length' ? el('b', {class: 'err'}, 'hit token limit') : null,
+    num(r.compactions) ? el('span', {}, 'compactions ', el('b', {}, r.compactions)) : null,
+    r.error ? el('span', {class: 'err'}, r.error) : null));
+  const turns = r.conv.turns;
+  if (!turns.length) { box.append(el('div', {class: 'empty'}, 'No saved output.')); return box; }
+  if (P.turn >= turns.length) P.turn = 0;
+  if (turns.length > 1) box.append(el('div', {class: 'tabs'}, turns.map((t, k) => el('button', {class: 'tab' + (k === P.turn ? ' on' : ''), onclick: () => { P.turn = k; render(); }}, t.name.replace('_repair', ' fix ')))));
+  const t = turns[P.turn];
+  const views = [];
+  if (t.code && (t.ext === 'html' || t.ext === 'htm')) views.push('preview');
+  if (t.code) views.push('code');
+  views.push('response');
+  if (t.reasoning) views.push('reasoning');
+  views.push('checks', 'score');
+  if (!views.includes(P.view)) P.view = (S.defaultView && views.includes(S.defaultView)) ? S.defaultView : views[0];
+  box.append(el('div', {class: 'tabs'}, views.map(v => el('button', {class: 'tab' + (v === P.view ? ' on' : ''), onclick: () => { P.view = v; render(); }}, v[0].toUpperCase() + v.slice(1)))));
+  if (P.view === 'preview') {
+    const f = el('iframe', {sandbox: 'allow-scripts', title: 'preview'}); f.srcdoc = t.code; box.append(f);
+    box.append(el('div', {class: 'sub', style: 'margin-top:6px'}, 'Running model-generated code in a sandboxed frame (scripts only, no storage or network origin).'));
+  } else if (P.view === 'code' || P.view === 'response' || P.view === 'reasoning') {
+    const text = P.view === 'code' ? t.code : P.view === 'reasoning' ? t.reasoning : t.response;
+    box.append(el('div', {class: 'row'}, el('button', {class: 'sm', onclick: e => { navigator.clipboard.writeText(text || ''); e.target.textContent = 'Copied'; }}, 'Copy'),
+      el('span', {class: 'sub'}, `${(text || '').length.toLocaleString()} chars`)));
+    box.append(el('pre', {}, text || '(empty)'));
+  } else if (P.view === 'score') {
+    scoreView(box, r, t);
+  } else {
+    const c = t.check;
+    if (!c) box.append(el('div', {class: 'empty'}, 'No check detail saved for this output (it predates the feature, or the prompt has no tests).'));
+    else {
+      box.append(el('div', {class: 'row'}, el('b', {style: `color:${pctColor(100 * c.passed / c.total)}`}, `${c.passed}/${c.total} checks passed`)));
+      const g = el('div', {class: 'chk'});
+      for (const [k, v] of Object.entries(c.detail || {})) g.append(el('span', {style: `color:${v ? 'var(--ok)' : 'var(--bad)'}`}, v ? '✓' : '✗'), el('span', {}, k));
+      box.append(g);
+      const mt = c.metrics || {};
+      const flat = Object.entries(mt).filter(([k, v]) => !['water', 'sand', 'errors', 'fps_text'].includes(k) && typeof v === 'number');
+      if (flat.length) box.append(el('div', {class: 'sub', style: 'margin-top:8px;font-family:ui-monospace,Consolas,monospace'}, flat.map(([k, v]) => `${k}=${v}`).join(' · ')));
+      if (mt.errors && mt.errors.length) box.append(el('div', {class: 'err', style: 'margin-top:6px'}, 'page errors: ' + mt.errors.join(' | ')));
+      for (const [k, label] of [['water', 'Water'], ['sand', 'Sand']]) if (mt[k] && mt[k].peakRatio != null)
+        box.append(el('div', {class: 'sub', style: 'margin-top:8px'}, `${label} after settling: peak/average height ${mt[k].peakRatio} (1.0 = perfectly level; a mound is ~2) · ${mt[k].volume} px painted`));
+    }
+  }
+  if (P.view === 'response' && r.conv.compactions.length) {
+    box.append(el('details', {style: 'margin-top:10px'}, el('summary', {}, `${r.conv.compactions.length} compaction summar${r.conv.compactions.length > 1 ? 'ies' : 'y'}`),
+      r.conv.compactions.map(x => el('pre', {style: 'margin-top:8px'}, x))));
+  }
+  return box;
+}
+
+// ---- render
+function render() {
+  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.t === S.tab));
+  const m = $('#main'); m.replaceChildren();
+  ({results: resultsTab, charts: chartsTab, outputs: outputsTab})[S.tab](m);
+}
+{ const [t, v] = location.hash.slice(1).split(':'); if (['results', 'charts', 'outputs'].includes(t)) S.tab = t; if (v) S.defaultView = v; }
+initHeader(); render();
+</script>
+</body>
+</html>

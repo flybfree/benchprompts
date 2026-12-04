@@ -1,0 +1,37 @@
+[
+ {
+  "id": "render",
+  "label": "Renders",
+  "hint": "Works with no errors, fills the window, resizes with correct aspect"
+ },
+ {
+  "id": "geometry",
+  "label": "Geometry and depth",
+  "hint": "Proper cube, correct perspective, depth test hides back faces"
+ },
+ {
+  "id": "lighting",
+  "label": "Lighting",
+  "hint": "Diffuse light stays correct while rotating (normals transformed)"
+ },
+ {
+  "id": "colours",
+  "label": "Face colours",
+  "hint": "Each face distinct, flat shaded"
+ },
+ {
+  "id": "drag",
+  "label": "Drag rotate",
+  "hint": "Mouse drag rotates; auto-rotation resumes about 2 s after release"
+ },
+ {
+  "id": "fps",
+  "label": "FPS label",
+  "hint": "Visible and updating"
+ },
+ {
+  "id": "math",
+  "label": "Own math helpers",
+  "hint": "No libraries; hand-written column-major matrices"
+ }
+]
