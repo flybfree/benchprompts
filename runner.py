@@ -387,7 +387,7 @@ def prompt_hash(p):
     return hashlib.sha1(text.encode()).hexdigest()[:10]
 
 
-def worker(ep, prompts, cfg, run_dir, run_id, writers, lock):
+def worker(ep, prompts, cfg, run_dir, run_id, writers, files, lock):
     hw = ep.get("hardware", {})
     for rep in range(1, cfg["repeats"] + 1):
         for pf in prompts:
@@ -396,6 +396,8 @@ def worker(ep, prompts, cfg, run_dir, run_id, writers, lock):
                 writers[0].writerow(row)
                 for t in trows:
                     writers[1].writerow(t)
+                for f in files:                 # keep finished rows if the run is stopped
+                    f.flush()
                 print(f"[{ep['name']}] {row['prompt']} r{rep}: ok={row['ok']} turns={row['turns']} "
                       f"ttft={row['ttft_s']} dec={row['decode_tps']} t/s pp={row['prompt_tps']} t/s "
                       f"tests={row['tests_passed']}/{row['tests_total']} compactions={row['compactions']} "
@@ -448,7 +450,8 @@ def main():
          open(run_dir / "turns.csv", "w", newline="", encoding="utf-8") as f2:
         w1, w2 = csv.DictWriter(f1, FIELDS), csv.DictWriter(f2, TURN_FIELDS)
         w1.writeheader(); w2.writeheader()
-        ts = [threading.Thread(target=worker, args=(e, prompts, cfg, run_dir, run_id, (w1, w2), lock))
+        f1.flush(); f2.flush()
+        ts = [threading.Thread(target=worker, args=(e, prompts, cfg, run_dir, run_id, (w1, w2), (f1, f2), lock))
               for e in eps]
         [t.start() for t in ts]; [t.join() for t in ts]
     print("done ->", run_dir)
