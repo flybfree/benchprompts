@@ -79,6 +79,24 @@ cases = [   # (label, reply, check, expected score): fair replies that were once
     ("EXTRACT wrong year", Q.replace("o.created_at >= {} AND o.created_at < {}",
                                      "EXTRACT(YEAR FROM o.created_at) = 2023"), SQL, None),
 ]
+POEM = "a\nb\n\nc\nd\n\ne\nf\n\ng\nh"
+FOUR = {"type": "stanza_count", "n": 4}
+TASKS = suites.load_tasks()
+SIX_S = {"type": "sentence_count", "n": 2}
+cases += [
+    ("bold title is not a stanza", "**First Snow**\n\n" + POEM, FOUR, 1.0),
+    ("heading title is not a stanza", "## First Snow, Elevation 7,400\n\n" + POEM, FOUR, 1.0),
+    ("a fifth stanza still counts", POEM + "\n\ni\nj", FOUR, 0.75),
+    ("a title does not make up a missing stanza", "*Snow*\n\na\n\nb\n\nc", FOUR, 0.75),
+    ("decimal point does not end a sentence", "It has a 1.4-inch screen. It costs $3.50.", SIX_S, 1.0),
+    ("a number can still end a sentence", "It launched in 2024. It sold out.", SIX_S, 1.0),
+    ("private counts as privacy", "It keeps data private, cuts cost, uses quantization and batching; benchmark it.",
+     TASKS["sum_article"].d["checks"][1], 1.0),
+    ("own hardware counts as local", "Running models on your own hardware means weighing size against speed.",
+     TASKS["sum_tldr"].d["checks"][1], 1.0),
+    ("cloud summary still marked down", "Models in the cloud need hardware and a benchmark.",
+     TASKS["sum_tldr"].d["checks"][1], None),
+]
 for label, text, spec, want in cases:
     s, note = suite_checks.run_check(text, spec)
     ok = abs(s - want) < 1e-9 if want is not None else s < 1.0

@@ -271,15 +271,22 @@ def check_word_count(text: str, spec: dict) -> tuple[float, str]:
     return max(0.0, 1 - miss / span), f"{words} words (target {lo}-{hi})"
 
 
+# a lone opening line marked up as a heading, bold or italic
+_TITLE = re.compile(r"#{1,6}[ \t]+[^\n]+|(\*\*|__|\*|_)(?=\S)[^\n]+(?<=\S)\1")
+
+
 def check_stanza_count(text: str, spec: dict) -> tuple[float, str]:
     n = spec["n"]
-    blocks = [b for b in re.split(r"\n\s*\n", text.strip()) if b.strip()]
+    blocks = [b.strip() for b in re.split(r"\n\s*\n", text.strip()) if b.strip()]
+    if len(blocks) > 1 and _TITLE.fullmatch(blocks[0]):
+        blocks = blocks[1:]          # the poem's title is not a stanza
     score = 1.0 if len(blocks) == n else max(0.0, 1 - abs(len(blocks) - n) / n)
     return score, f"{len(blocks)} stanzas (wanted {n})"
 
 
 def check_sentence_count(text: str, spec: dict) -> tuple[float, str]:
     n = spec["n"]
+    text = re.sub(r"(?<=\d)\.(?=\d)", "", text)      # a decimal point ("1.4-inch") ends nothing
     sents = [s for s in re.split(r"[.!?]+", text) if s.strip()]
     score = 1.0 if len(sents) == n else max(0.0, 1 - abs(len(sents) - n) / max(n, 1))
     return score, f"{len(sents)} sentence(s) (wanted {n})"
