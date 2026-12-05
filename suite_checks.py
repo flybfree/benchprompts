@@ -142,6 +142,8 @@ def check_sql_sqlite(text: str, spec: dict) -> tuple[float, str]:
     sql = sql.split(";")[0].strip()
     # SQLite has no typed literals: DATE '2024-01-01' (valid PostgreSQL/standard SQL) -> '2024-01-01'
     sql = re.sub(r"\b(?:DATE|TIMESTAMP)\s*('\d{4}-\d\d-\d\d)(?: 00:00:00)?'", r"\1'", sql, flags=re.I)
+    # nor EXTRACT(YEAR FROM x): rewrite to the YEAR(x) helper (likewise MONTH, DAY)
+    sql = re.sub(r"\bEXTRACT\s*\(\s*(YEAR|MONTH|DAY)\s+FROM\s+", r"\1(", sql, flags=re.I)
     if not re.search(r"\bselect\b", sql, re.I):
         return 0.0, "no SELECT statement found"
 

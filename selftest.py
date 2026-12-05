@@ -49,6 +49,10 @@ cases = [   # (label, reply, check, expected score): fair replies that were once
     ("typed date literals", Q.format("DATE '2024-01-01'", "date '2025-01-01'"), SQL, 1.0),
     ("typed timestamp literals", Q.format("TIMESTAMP '2024-01-01 00:00:00'", "TIMESTAMP '2025-01-01 00:00:00'"), SQL, 1.0),
     ("wrong year still marked down", Q.format("DATE '2023-01-01'", "DATE '2024-01-01'"), SQL, None),
+    ("EXTRACT(YEAR FROM x)", Q.replace("o.created_at >= {} AND o.created_at < {}",
+                                       "extract (year from o.created_at) = 2024"), SQL, 1.0),
+    ("EXTRACT wrong year", Q.replace("o.created_at >= {} AND o.created_at < {}",
+                                     "EXTRACT(YEAR FROM o.created_at) = 2023"), SQL, None),
 ]
 for label, text, spec, want in cases:
     s, note = suite_checks.run_check(text, spec)
