@@ -36,4 +36,23 @@ for name, task in suites.load_tasks().items():
         bad += 1; print(f"FAIL suite {name}: reference {r['score']}", r["notes"])
 for cat, (good, n) in counts.items():
     print(f"{'OK  ' if good == n else 'FAIL'} suite {cat}: {good}/{n} tasks (reference 1.0, empty 0.0)")
+import suite_checks
+SQL = suites.load_tasks()["code_sql"].d["checks"][0]
+Q = ("SELECT c.name, SUM(o.total) t FROM orders o JOIN customers c ON c.id=o.customer_id "
+     "WHERE o.created_at >= {} AND o.created_at < {} GROUP BY c.id ORDER BY t DESC LIMIT 5")
+SIX = {"type": "word_count", "min": 6, "max": 6}
+cases = [   # (label, reply, check, expected score): fair replies that were once marked down, and near misses
+    ("spaced dash is not a word", "My mother's voicemail — I never deleted.", SIX, 1.0),
+    ("markdown marks are not words", "** Packed boxes. Last hug. Quiet house. **", SIX, 1.0),
+    ("numbers are words", "Gate 9. Last hug. Quiet house.", SIX, 1.0),
+    ("seven words still fail", "Packed the boxes. Last hug. Quiet house.", SIX, 0.0),
+    ("typed date literals", Q.format("DATE '2024-01-01'", "date '2025-01-01'"), SQL, 1.0),
+    ("typed timestamp literals", Q.format("TIMESTAMP '2024-01-01 00:00:00'", "TIMESTAMP '2025-01-01 00:00:00'"), SQL, 1.0),
+    ("wrong year still marked down", Q.format("DATE '2023-01-01'", "DATE '2024-01-01'"), SQL, None),
+]
+for label, text, spec, want in cases:
+    s, note = suite_checks.run_check(text, spec)
+    ok = abs(s - want) < 1e-9 if want is not None else s < 1.0
+    bad += not ok
+    print(f"{'OK  ' if ok else 'FAIL'} case {label}: {s:.2f} ({note})")
 sys.exit(1 if bad else 0)

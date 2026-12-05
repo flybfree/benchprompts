@@ -140,6 +140,8 @@ def check_sql_sqlite(text: str, spec: dict) -> tuple[float, str]:
     sql = best_code(text, "sql")
     # Keep only the first statement (avoid seed/DDL the model might echo).
     sql = sql.split(";")[0].strip()
+    # SQLite has no typed literals: DATE '2024-01-01' (valid PostgreSQL/standard SQL) -> '2024-01-01'
+    sql = re.sub(r"\b(?:DATE|TIMESTAMP)\s*('\d{4}-\d\d-\d\d)(?: 00:00:00)?'", r"\1'", sql, flags=re.I)
     if not re.search(r"\bselect\b", sql, re.I):
         return 0.0, "no SELECT statement found"
 
@@ -256,7 +258,8 @@ def check_no_keywords(text: str, spec: dict) -> tuple[float, str]:
 
 
 def check_word_count(text: str, spec: dict) -> tuple[float, str]:
-    words = len(re.findall(r"\S+", text))
+    # a token needs a letter or digit: a spaced dash, bullet or "**" is not a word
+    words = sum(1 for t in text.split() if re.search(r"[^\W_]", t))
     lo, hi = spec.get("min", 0), spec.get("max", 10**9)
     if lo <= words <= hi:
         return 1.0, f"{words} words (target {lo}-{hi})"
