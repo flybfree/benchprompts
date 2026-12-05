@@ -105,9 +105,14 @@ else client-derived; see tps_source), prompt/completion tokens, compactions.
 ## Dashboard
     python dashboard.py --open      # writes dashboard.html (self-contained) and opens it
     python dashboard.py --serve     # http://localhost:8765, re-reads results/ on every refresh
-Tabs: **Results** (sortable table, per-endpoint cards; click a row to open it), **Charts** (per-prompt
-bars for any metric), **Outputs** (two panes side by side: live sandboxed preview of HTML/WebGL output,
-code, raw response, per-check pass/fail, compaction summaries). Deep links: `dashboard.html#outputs`.
+What is compared is an **endpoint · model** pair (plus reasoning effort, if one pair was run at several),
+so old and new models on the same machine stay apart. Filter by run, category or language.
+Tabs: **Results** (one card per pair, a category scorecard, and a table either by prompt with mean,
+spread and min-max across repeats, or one line per result), **Charts** (any metric, grouped by category
+or prompt), **Outputs** (two panes side by side: live sandboxed preview of HTML/WebGL output, code,
+raw response, tool calls, per-check pass/fail, compaction summaries). Deep links: `dashboard.html#outputs`.
+In category averages every prompt weighs the same however often it was repeated, and ± is the typical
+standard deviation between repeats of one prompt.
 Per-check detail (`check.json`) is saved by runs made after this feature was added.
 
 ## Manual scoring (09 falling_sand, 10 webgl_plasma, 11 webgl_cube)

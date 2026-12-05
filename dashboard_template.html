@@ -61,6 +61,11 @@ textarea{width:100%;background:var(--panel2);color:var(--text);border:1px solid 
 details{margin-bottom:12px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
 summary{cursor:pointer;color:var(--mut)}
 .err{color:var(--bad)}
+h2{font-size:14px;margin:20px 0 8px;font-weight:650}
+.score th,.score td{white-space:normal}
+.score td{vertical-align:top}
+.cell{cursor:pointer}
+optgroup{background:var(--panel)}
 </style>
 </head>
 <body>
@@ -69,13 +74,14 @@ summary{cursor:pointer;color:var(--mut)}
   <nav id="nav"></nav>
   <span class="sp"></span>
   <label class="sub">Run <select id="fRun"></select></label>
+  <label class="sub">Category <select id="fCat"></select></label>
   <label class="sub">Language <select id="fLang"></select></label>
 </header>
 <main id="main"></main>
 <script id="data" type="application/json">/*__DATA__*/</script>
 <script>
 const D = JSON.parse(document.getElementById('data').textContent);
-const PALETTE = ['#6ea8fe', '#f78fb3', '#f5b942', '#3ecf8e', '#b18cff', '#ff8a5c'];
+const PALETTE = ['#6ea8fe', '#f78fb3', '#f5b942', '#3ecf8e', '#b18cff', '#ff8a5c', '#4dd0e1', '#c5e17a', '#e57373', '#bcaaa4'];
 const num = x => (x === '' || x == null || isNaN(+x)) ? null : +x;
 const mean = a => { a = a.filter(v => v != null); return a.length ? a.reduce((s, v) => s + v, 0) / a.length : null; };
 const fmt = (v, d = 1) => v == null ? '–' : Number(v).toLocaleString(undefined, {maximumFractionDigits: d, minimumFractionDigits: d});
@@ -95,8 +101,18 @@ for (const run of D.runs) for (const r of run.rows) {
   ALL.push({...r, reasoning_effort: r.reasoning_effort || 'default', run: run.id, key: `${run.id}|${ck}`, conv: run.convs[ck],
     pct: num(r.score) != null ? 100 * num(r.score) : num(r.tests_total) ? 100 * num(r.tests_passed) / num(r.tests_total) : (r.ok === 'True' ? 0 : null)});
 }
-const ENDPOINTS = [...new Set(ALL.map(r => r.endpoint))].sort();
-const color = ep => PALETTE[ENDPOINTS.indexOf(ep) % PALETTE.length];
+// A "series" is what gets compared: a machine running a particular model (plus the reasoning effort,
+// when the same machine+model was run at more than one).
+const PMETA = D.promptMeta || {};
+const efforts = {};
+for (const r of ALL) (efforts[`${r.endpoint}|${r.model}`] ||= new Set()).add(r.reasoning_effort);
+for (const r of ALL) {
+  r.category = r.category || (PMETA[r.prompt] || {}).category || 'coding';
+  r.series = `${r.endpoint} · ${r.model}` + (efforts[`${r.endpoint}|${r.model}`].size > 1 ? ` · ${r.reasoning_effort}` : '');
+}
+const SERIES = [...new Set(ALL.map(r => r.series))].sort();
+const CATS = [...new Set(ALL.map(r => r.category))].sort((a, b) => (b === 'coding') - (a === 'coding') || a.localeCompare(b));
+const color = sr => PALETTE[SERIES.indexOf(sr) % PALETTE.length];
 const byKey = Object.fromEntries(ALL.map(r => [r.key, r]));
 
 // ---- manual scoring (rubric 0/1/2 per criterion; saved to scores.json via --serve, else browser storage)
@@ -148,17 +164,20 @@ function scoreView(box, r, t) {
     el('span', {class: 'sub', id: 'saveMsg'}, saveMsg || 'Changes save automatically.')));
 }
 
-const S = {tab: 'results', run: 'all', lang: 'all', sort: ['run', -1], metric: 'decode_tps',
+const S = {tab: 'results', run: 'all', cat: 'all', lang: 'all', sort: ['run', -1], psort: ['prompt', 1], table: 'prompts', group: null, metric: 'pct',
   prompt: null, panes: [{key: null, turn: 0, view: null}, {key: null, turn: 0, view: null}]};
 
-const filtered = () => ALL.filter(r => (S.run === 'all' || r.run === S.run) && (S.lang === 'all' || r.lang === S.lang));
+const filtered = () => ALL.filter(r => (S.run === 'all' || r.run === S.run) && (S.cat === 'all' || r.category === S.cat) && (S.lang === 'all' || r.lang === S.lang));
 // weighted score differs from the plain checks-passed fraction (partial credit)
 const isPartial = r => num(r.tests_total) && r.pct != null && Math.abs(r.pct - 100 * num(r.tests_passed) / num(r.tests_total)) > 0.5;
 const pctColor = p => p == null ? 'var(--mut)' : p >= 99.9 ? 'var(--ok)' : p >= 50 ? 'var(--warn)' : 'var(--bad)';
 
 // ---- header
 function initHeader() {
-  const fRun = $('#fRun'), fLang = $('#fLang');
+  const fRun = $('#fRun'), fCat = $('#fCat'), fLang = $('#fLang');
+  fCat.append(el('option', {value: 'all'}, 'All'));
+  for (const c of CATS) fCat.append(el('option', {value: c}, c));
+  fCat.onchange = () => { S.cat = fCat.value; render(); };
   fRun.append(el('option', {value: 'all'}, 'All runs'));
   for (const r of [...D.runs].reverse()) fRun.append(el('option', {value: r.id}, r.id + ' · ' + [...new Set(r.rows.map(x => x.endpoint))].join(', ')));
   fLang.append(el('option', {value: 'all'}, 'All'));
@@ -178,32 +197,115 @@ const COLS = [
   ['decode_tps', 'Decode t/s', 'n'], ['total_s', 'Total s', 'n'], ['completion_tokens', 'Out tok', 'n'], ['compactions', 'Compact', 'n'],
   ['peak_context_tokens', 'Peak ctx', 'n'], ['finish_reason', 'Finish']];
 
+// ---- aggregation across repeats
+const autoScore = r => isManual(r.prompt) ? null : r.pct;
+function stats(values) {
+  const v = values.filter(x => x != null); if (!v.length) return null;
+  const m = mean(v), variance = v.length > 1 ? v.reduce((a, x) => a + (x - m) ** 2, 0) / (v.length - 1) : null;
+  return {n: v.length, mean: m, variance, sd: variance == null ? null : Math.sqrt(variance), min: Math.min(...v), max: Math.max(...v)};
+}
+// Over several prompts: every prompt weighs the same however often it was repeated, and the spread is
+// the typical (pooled) standard deviation between repeats of one prompt, not the gap between prompts.
+function aggregate(rows, get) {
+  const by = new Map();
+  for (const r of rows) (by.get(r.prompt) || by.set(r.prompt, []).get(r.prompt)).push(get(r));
+  const per = [...by].map(([p, v]) => [p, stats(v)]).filter(x => x[1]);
+  if (!per.length) return null;
+  const vars = per.map(x => x[1].variance).filter(v => v != null);
+  return {mean: mean(per.map(x => x[1].mean)), sd: vars.length ? Math.sqrt(mean(vars)) : null, prompts: per.map(x => x[0]),
+    results: per.reduce((a, x) => a + x[1].n, 0), repeated: vars.length};
+}
+const plusMinus = (sd, d = 0) => sd == null ? '' : ` ± ${fmt(sd, d)}`;
+const pill = (text, c) => el('span', {class: 'pill', style: `color:${c};background:color-mix(in srgb,${c} 16%,transparent)`}, text);
+const dot = sr => el('span', {class: 'dot', style: `background:${color(sr)};margin-right:6px`});
+const speed = (rs, k) => mean(rs.filter(r => r.ok === 'True').map(r => num(r[k])));
+const present = rows => SERIES.filter(sr => rows.some(r => r.series === sr));
+
 function summaryCards(rows) {
   const wrap = el('div', {class: 'cards'});
-  for (const ep of ENDPOINTS) {
-    const rs = rows.filter(r => r.endpoint === ep); if (!rs.length) continue;
+  for (const sr of present(rows)) {
+    const rs = rows.filter(r => r.series === sr);
     const last = rs[rs.length - 1];
-    const ok = rs.filter(r => r.ok === 'True');
     const ms = rs.map(getManual).filter(x => x && x.done);
+    const a = aggregate(rs, autoScore);
     wrap.append(el('div', {class: 'card'},
-      el('h3', {}, el('span', {class: 'dot', style: `background:${color(ep)}`}), ep),
+      el('h3', {}, dot(sr), last.endpoint),
       el('div', {class: 'sub'}, `${last.model} · ${last.gpu || '?'}${last.vram_gb ? ' ' + last.vram_gb + ' GB VRAM' : ''}${last.system_ram_gb ? ' · ' + last.system_ram_gb + ' GB RAM' : ''}${last.hw_notes ? ' · ' + last.hw_notes : ''} · effort: ${last.reasoning_effort}`),
       el('div', {class: 'kpis'},
-        kpi(fmt(mean(rs.filter(r => !isManual(r.prompt)).map(r => r.pct)), 0) + '%', 'avg auto score'),
-        kpi(fmt(mean(ok.map(r => num(r.decode_tps)))), 'decode t/s'),
-        kpi(fmt(mean(ok.map(r => num(r.prompt_tps))), 0), 'prompt t/s'),
-        kpi(fmt(mean(ok.map(r => num(r.ttft_s))), 2) + 's', 'ttft'),
+        kpi(a ? fmt(a.mean, 0) + '%' : '–', 'avg auto score'),
+        kpi(fmt(speed(rs, 'decode_tps')), 'decode t/s'),
+        kpi(fmt(speed(rs, 'prompt_tps'), 0), 'prompt t/s'),
+        kpi(fmt(speed(rs, 'ttft_s'), 2) + 's', 'ttft'),
       ),
-      el('div', {class: 'sub', style: 'margin-top:10px'}, `${rs.length} conversation(s) · ${rs.length - ok.length} failed · ${rs.reduce((s, r) => s + (num(r.compactions) || 0), 0)} compactions · manual ${ms.length ? fmt(mean(ms.map(x => x.pct)), 0) + '% over ' + ms.length + ' scored' : 'none scored yet'}`)));
+      el('div', {class: 'sub', style: 'margin-top:10px'}, `${new Set(rs.map(r => r.prompt)).size} prompt(s) · ${rs.length} result(s) · ${rs.filter(r => r.ok !== 'True').length} failed · ${rs.reduce((s, r) => s + (num(r.compactions) || 0), 0)} compactions · manual ${ms.length ? fmt(mean(ms.map(x => x.pct)), 0) + '% over ' + ms.length + ' scored' : 'none scored yet'}`)));
   }
   return wrap;
+}
+
+// category x series: the overview when there are too many prompts to read one by one
+function scorecard(rows) {
+  const series = present(rows), cats = CATS.filter(c => rows.some(r => r.category === c));
+  let uneven = false;
+  const line = (label, rs, onclick) => {
+    const aggs = series.map(sr => aggregate(rs.filter(r => r.series === sr), autoScore));
+    const sets = new Set(aggs.filter(Boolean).map(a => [...a.prompts].sort().join()));
+    const differ = sets.size > 1; uneven ||= differ;
+    return el('tr', onclick ? {onclick} : {}, el('td', {}, label + (differ ? ' *' : '')), series.map((sr, i) => {
+      const a = aggs[i], own = rs.filter(r => r.series === sr);
+      if (!own.length) return el('td', {}, el('span', {class: 'sub'}, 'not run'));
+      return el('td', {},
+        a ? pill(fmt(a.mean, 0) + '%' + plusMinus(a.sd), pctColor(a.mean)) : el('span', {class: 'sub'}, 'manual only'),
+        el('div', {class: 'sub'}, `${new Set(own.map(r => r.prompt)).size} prompts · ${own.length} results · ${fmt(speed(own, 'total_s'), 1)} s each${a && a.sd != null ? ` · ± from ${a.repeated} repeated` : ''}`));
+    }));
+  };
+  const body = el('tbody', {}, cats.map(c => line(c, rows.filter(r => r.category === c), () => { S.cat = c; $('#fCat').value = c; render(); })));
+  if (cats.length > 1) body.append(line('all shown', rows));
+  const table = el('table', {class: 'score'}, el('thead', {}, el('tr', {}, el('th', {}, 'Category'), series.map(sr => el('th', {}, dot(sr), sr)))), body);
+  return el('div', {}, el('h2', {}, 'Score by category'), el('div', {class: 'tw'}, table),
+    el('div', {class: 'sub', style: 'margin-top:6px'}, 'Mean of each prompt’s average score; ± is the typical spread between repeats of the same prompt (shown only where something was repeated). Manually scored prompts are left out. Click a category to filter.'
+      + (uneven ? ' * = the columns cover different prompts, so compare that row with care.' : '')));
+}
+
+const PCOLS = [['prompt', 'Prompt'], ['category', 'Category'], ['series', 'Endpoint · model'], ['n', 'Results', 'n'], ['mean', 'Auto (mean)', 'n'], ['sd', 'Spread ±', 'n'], ['range', 'Min – max', 'n'],
+  ['manual', 'Manual', 'n'], ['ttft_s', 'TTFT s', 'n'], ['decode_tps', 'Decode t/s', 'n'], ['total_s', 'Total s', 'n'], ['total_sd', 'Total ±', 'n'], ['completion_tokens', 'Out tok', 'n']];
+function promptTable(rows) {
+  const groups = new Map();
+  for (const r of rows) { const k = `${r.prompt}|${r.series}`; (groups.get(k) || groups.set(k, []).get(k)).push(r); }
+  const data = [...groups.values()].map(rs => {
+    const sc = stats(rs.map(r => r.pct)), tot = stats(rs.filter(r => r.ok === 'True').map(r => num(r.total_s))), man = stats(rs.map(r => (getManual(r) || {}).pct));
+    return {rs, prompt: rs[0].prompt, category: rs[0].category, series: rs[0].series, n: rs.length, mean: sc && sc.mean, sd: sc && sc.sd, min: sc && sc.min, max: sc && sc.max,
+      range: sc && sc.min, manual: man && man.mean, ttft_s: speed(rs, 'ttft_s'), decode_tps: speed(rs, 'decode_tps'), total_s: tot && tot.mean, total_sd: tot && tot.sd, completion_tokens: speed(rs, 'completion_tokens')};
+  });
+  const [sk, sd] = S.psort;
+  data.sort((a, b) => { const x = a[sk], y = b[sk]; return (x == null) - (y == null) || (x > y ? 1 : x < y ? -1 : 0) * sd || a.prompt.localeCompare(b.prompt) || a.series.localeCompare(b.series); });
+  const thead = el('tr', {}, PCOLS.map(([k, t, c]) => el('th', {class: c || '', onclick: () => { S.psort = [k, S.psort[0] === k ? -S.psort[1] : 1]; render(); }}, t + (sk === k ? (sd > 0 ? ' ▲' : ' ▼') : ''))));
+  const tb = el('tbody', {}, data.map(g => {
+    const manualOnly = isManual(g.prompt), failed = g.rs.filter(r => r.ok !== 'True').length;
+    const n = c => el('td', {class: 'n'}, c);
+    return el('tr', {onclick: () => openOutput(g.rs[g.rs.length - 1]), ...(failed ? {title: `${failed} failed request(s)`} : {})},
+      el('td', {}, g.prompt), el('td', {}, g.category), el('td', {}, dot(g.series), g.series),
+      n(failed ? el('span', {class: 'err'}, `${g.n} (${failed} failed)`) : String(g.n)),
+      n(g.mean == null ? '–' : pill(fmt(g.mean, 0) + '%' + (manualOnly ? ' static' : ''), manualOnly ? 'var(--mut)' : pctColor(g.mean))),
+      n(g.sd == null ? '–' : fmt(g.sd, 0)), n(g.n > 1 && g.min != null ? `${fmt(g.min, 0)} – ${fmt(g.max, 0)}` : '–'),
+      n(g.manual == null ? (manualOnly ? el('span', {class: 'sub'}, 'to score') : '–') : fmt(g.manual, 0) + '%'),
+      n(fmt(g.ttft_s, 2)), n(fmt(g.decode_tps, 1)), n(fmt(g.total_s, 1)), n(fmt(g.total_sd, 1)), n(fmt(g.completion_tokens, 0)));
+  }));
+  return el('div', {class: 'tw'}, el('table', {}, el('thead', {}, thead), tb));
 }
 const kpi = (v, l) => el('div', {class: 'kpi'}, el('b', {}, v), el('span', {}, l));
 
 function resultsTab(m) {
   const rows = filtered();
   if (!rows.length) { m.append(el('div', {class: 'empty'}, 'No results yet. Run the runner, then refresh.')); return; }
-  m.append(summaryCards(rows));
+  m.append(summaryCards(rows), scorecard(rows));
+  m.append(el('div', {class: 'row', style: 'margin:20px 0 8px'}, [['prompts', 'By prompt (mean ± spread)'], ['runs', 'Every result']].map(([k, t]) =>
+    el('button', {class: 'tab' + (S.table === k ? ' on' : ''), onclick: () => { S.table = k; render(); }}, t))));
+  if (S.table === 'prompts') {
+    m.append(promptTable(rows));
+    m.append(el('div', {class: 'sub', style: 'margin-top:8px'}, 'One line per prompt and endpoint · model, over all filtered runs and repeats. Spread is the standard deviation. Click a line to view the latest output. Grey “static” = presence checks only (scored by you in Outputs → Score).'));
+    m.append(el('div', {class: 'row', style: 'margin-top:12px'}, el('button', {class: 'sm', onclick: exportScores}, 'Export scores.json')));
+    return;
+  }
   const [sk, sd] = S.sort;
   const val = r => sk === 'manual' ? (getManual(r) || {}).pct : sk === 'pct' ? r.pct : (['turns', 'ttft_s', 'prompt_tps', 'decode_tps', 'total_s', 'completion_tokens', 'compactions', 'peak_context_tokens'].includes(sk) ? num(r[sk]) : r[sk]);
   const sorted = [...rows].sort((a, b) => { const x = val(a), y = val(b); return (x == null) - (y == null) || (x > y ? 1 : x < y ? -1 : 0) * sd; });
@@ -212,7 +314,7 @@ function resultsTab(m) {
   for (const r of sorted) {
     const cells = COLS.map(([k, , c]) => {
       let v = r[k], style = '', cls = c || '';
-      if (k === 'endpoint') return el('td', {}, el('span', {class: 'dot', style: `background:${color(r.endpoint)};margin-right:6px`}), r.endpoint);
+      if (k === 'endpoint') return el('td', {}, dot(r.series), r.endpoint);
 if (k === 'manual') { const g = getManual(r); return el('td', {class: 'n'}, g ? el('span', {class: 'pill', title: g.done ? '' : `${g.scored}/${g.n} criteria scored`, style: `color:${pctColor(g.pct)};background:color-mix(in srgb,${pctColor(g.pct)} 16%,transparent)`}, `${g.sum}/${g.max}${g.done ? '' : '*'}`) : (isManual(r.prompt) ? el('span', {class: 'sub'}, 'to score') : '–')); }
       if (k === 'pct') return el('td', {class: 'n', title: isManual(r.prompt) ? 'Static checks only; this prompt is scored manually' : ''}, r.pct == null ? '–' : el('span', {class: 'pill', style: `color:${isManual(r.prompt) ? 'var(--mut)' : pctColor(r.pct)};background:color-mix(in srgb,${isManual(r.prompt) ? 'var(--mut)' : pctColor(r.pct)} 16%,transparent)`}, `${r.tests_passed}/${r.tests_total || '?'}${isPartial(r) ? ` · ${fmt(r.pct, 0)}%` : ''}${isManual(r.prompt) ? ' static' : ''}`));
       if (['ttft_s', 'total_s'].includes(k)) v = fmt(num(v), 2); else if (['prompt_tps', 'decode_tps'].includes(k)) v = fmt(num(v), 1);
@@ -230,50 +332,57 @@ if (k === 'manual') { const g = getManual(r); return el('td', {class: 'n'}, g ? 
 }
 
 // ---- charts tab
-const METRICS = {decode_tps: ['Decode speed (tokens/s)', 1], prompt_tps: ['Prompt processing (tokens/s)', 0], ttft_s: ['Time to first token (s)', 2],
-  total_s: ['Total time (s)', 1], pct: ['Score (% of checks passed)', 0], completion_tokens: ['Output tokens', 0], compactions: ['Compactions', 1], manual: ['Manual score (% of rubric)', 0]};
+const METRICS = {pct: ['Score (%)', 0], decode_tps: ['Decode speed (tokens/s)', 1], prompt_tps: ['Prompt processing (tokens/s)', 0], ttft_s: ['Time to first token (s)', 2],
+  total_s: ['Total time (s)', 1], completion_tokens: ['Output tokens', 0], compactions: ['Compactions', 1], manual: ['Manual score (% of rubric)', 0]};
 function chartsTab(m) {
   const rows = filtered();
   if (!rows.length) { m.append(el('div', {class: 'empty'}, 'No results yet.')); return; }
-  const sel = el('select', {onchange: e => { S.metric = e.target.value; render(); }}, Object.entries(METRICS).map(([k, [t]]) => el('option', {value: k, ...(k === S.metric ? {selected: ''} : {})}, t)));
-  m.append(el('div', {class: 'row'}, el('b', {}, 'Metric'), sel));
-  m.append(el('div', {class: 'legend'}, ENDPOINTS.filter(e => rows.some(r => r.endpoint === e)).map(e => el('span', {}, el('span', {class: 'dot', style: `background:${color(e)};margin-right:6px`}), e))));
-  const get = r => S.metric === 'pct' ? (isManual(r.prompt) ? null : r.pct) : S.metric === 'manual' ? (getManual(r) || {}).pct : num(r[S.metric]);
-  const prompts = [...new Set(rows.map(r => r.prompt))].sort();
-  const data = prompts.map(p => ENDPOINTS.map(e => [e, mean(rows.filter(r => r.prompt === p && r.endpoint === e && (S.metric === 'pct' || S.metric === 'manual' || r.ok === 'True')).map(get))]));
-  const max = Math.max(...data.flat().map(d => d[1] || 0), 1e-9);
-  prompts.forEach((p, i) => {
-    const bars = data[i].filter(d => d[1] != null).map(([e, v]) => el('div', {class: 'bar'}, el('i', {style: `width:${Math.max(0.5, 100 * v / max) * 0.8}%;background:${color(e)}`}), el('span', {}, fmt(v, METRICS[S.metric][1]))));
-    m.append(el('div', {class: 'bar-row'}, el('div', {}, p), el('div', {class: 'bars'}, bars.length ? bars : el('span', {class: 'sub'}, 'no data'))));
+  const group = S.group || (S.cat === 'all' && new Set(rows.map(r => r.category)).size > 1 ? 'category' : 'prompt');
+  const pick = (value, options, onchange) => el('select', {onchange: e => { onchange(e.target.value); render(); }}, options.map(([k, t]) => el('option', {value: k, ...(k === value ? {selected: ''} : {})}, t)));
+  m.append(el('div', {class: 'row'}, el('b', {}, 'Metric'), pick(S.metric, Object.entries(METRICS).map(([k, [t]]) => [k, t]), v => S.metric = v),
+    el('b', {}, 'Group by'), pick(group, [['category', 'Category'], ['prompt', 'Prompt']], v => S.group = v)));
+  const series = present(rows);
+  m.append(el('div', {class: 'legend'}, series.map(sr => el('span', {}, dot(sr), sr))));
+  const speedMetric = !['pct', 'manual', 'compactions'].includes(S.metric);
+  const get = r => S.metric === 'pct' ? autoScore(r) : S.metric === 'manual' ? (getManual(r) || {}).pct : speedMetric && r.ok !== 'True' ? null : num(r[S.metric]);
+  const keys = group === 'category' ? CATS.filter(c => rows.some(r => r.category === c)) : [...new Set(rows.map(r => r.prompt))].sort();
+  const data = keys.map(k => series.map(sr => [sr, aggregate(rows.filter(r => r[group] === k && r.series === sr), get)]));
+  const max = Math.max(...data.flat().map(d => d[1] ? d[1].mean : 0), 1e-9), d = METRICS[S.metric][1];
+  keys.forEach((k, i) => {
+    const bars = data[i].filter(x => x[1]).map(([sr, a]) => el('div', {class: 'bar', title: `${sr}: ${a.prompts.length} prompt(s), ${a.results} result(s)`},
+      el('i', {style: `width:${Math.max(0.5, 100 * a.mean / max) * 0.75}%;background:${color(sr)}`}), el('span', {}, fmt(a.mean, d) + plusMinus(a.sd, d))));
+    m.append(el('div', {class: 'bar-row'}, el('div', {}, k), el('div', {class: 'bars'}, bars.length ? bars : el('span', {class: 'sub'}, 'no data'))));
   });
-  m.append(el('div', {class: 'sub', style: 'margin-top:10px'}, 'Bars are means over the filtered runs and repeats. Failed requests are excluded from speed metrics.'));
+  m.append(el('div', {class: 'sub', style: 'margin-top:10px'}, 'Bars are means over the filtered runs; every prompt weighs the same however often it was repeated. ± is the typical spread between repeats of the same prompt. Failed requests are excluded from speed metrics. Hover a bar for its coverage.'));
 }
 
 // ---- outputs tab
 function openOutput(r) {
   S.prompt = r.prompt; S.tab = 'outputs';
   S.panes[0] = {key: r.key, turn: 0, view: null};
-  const other = latestPerEndpoint(r.prompt).find(x => x.endpoint !== r.endpoint);
+  const others = latestPerSeries(r.prompt).filter(x => x.series !== r.series);
+  const other = others.find(x => x.run === r.run) || others[0];
   S.panes[1] = {key: other ? other.key : null, turn: 0, view: null};
   render();
 }
-function latestPerEndpoint(prompt) {
+// newest result of each series, newest run first, so the default panes show current models
+function latestPerSeries(prompt) {
   const m = new Map();
-  for (const r of filtered().filter(r => r.prompt === prompt && r.conv)) m.set(r.endpoint, r);   // later rows override earlier
-  return [...m.values()];
+  for (const r of filtered().filter(r => r.prompt === prompt && r.conv)) m.set(r.series, r);   // later rows override earlier
+  return [...m.values()].sort((a, b) => b.run.localeCompare(a.run) || a.series.localeCompare(b.series));
+}
+function showLatest() {
+  const l = latestPerSeries(S.prompt);
+  S.panes[0] = {key: l[0]?.key || null, turn: 0, view: null}; S.panes[1] = {key: l[1]?.key || null, turn: 0, view: null};
 }
 function outputsTab(m) {
-  const prompts = [...new Set(filtered().filter(r => r.conv).map(r => r.prompt))].sort();
+  const saved = filtered().filter(r => r.conv);
+  const prompts = [...new Set(saved.map(r => r.prompt))].sort();
   if (!prompts.length) { m.append(el('div', {class: 'empty'}, 'No saved outputs for the current filter.')); return; }
-  if (!prompts.includes(S.prompt)) {
-    S.prompt = prompts[0];
-    const l = latestPerEndpoint(S.prompt);
-    S.panes[0] = {key: l[0]?.key || null, turn: 0, view: null}; S.panes[1] = {key: l[1]?.key || null, turn: 0, view: null};
-  }
-  const sel = el('select', {onchange: e => {
-    S.prompt = e.target.value; const l = latestPerEndpoint(S.prompt);
-    S.panes[0] = {key: l[0]?.key || null, turn: 0, view: null}; S.panes[1] = {key: l[1]?.key || null, turn: 0, view: null}; render();
-  }}, prompts.map(p => el('option', {value: p, ...(p === S.prompt ? {selected: ''} : {})}, p)));
+  if (!prompts.includes(S.prompt)) { S.prompt = prompts[0]; showLatest(); }
+  const sel = el('select', {onchange: e => { S.prompt = e.target.value; showLatest(); render(); }},
+    CATS.map(c => [c, prompts.filter(p => saved.some(r => r.prompt === p && r.category === c))]).filter(x => x[1].length)
+      .map(([c, ps]) => el('optgroup', {label: c}, ps.map(p => el('option', {value: p, ...(p === S.prompt ? {selected: ''} : {})}, p)))));
   m.append(el('div', {class: 'row'}, el('b', {}, 'Prompt'), sel));
   if (D.prompts[S.prompt]) m.append(el('details', {}, el('summary', {}, 'Show prompt text'), el('pre', {style: 'margin-top:8px'}, D.prompts[S.prompt])));
   const panes = el('div', {class: 'panes'});
@@ -285,8 +394,8 @@ function paneView(i) {
   const opts = filtered().filter(r => r.prompt === S.prompt && r.conv);
   const sel = el('select', {onchange: e => { S.panes[i] = {key: e.target.value || null, turn: 0, view: null}; render(); }},
     el('option', {value: ''}, '— none —'),
-    opts.map(r => el('option', {value: r.key, ...(r.key === P.key ? {selected: ''} : {})}, `${r.endpoint} · ${r.run} · r${r.repeat} · ${r.tests_passed}/${r.tests_total || '?'}`)));
-  box.append(el('div', {class: 'row', style: 'margin:0'}, el('span', {class: 'dot', style: `background:${P.key && byKey[P.key] ? color(byKey[P.key].endpoint) : 'var(--line)'}`}), sel));
+    opts.map(r => el('option', {value: r.key, ...(r.key === P.key ? {selected: ''} : {})}, `${r.series} · ${r.run} · r${r.repeat} · ${r.tests_passed}/${r.tests_total || '?'}`)));
+  box.append(el('div', {class: 'row', style: 'margin:0'}, el('span', {class: 'dot', style: `background:${P.key && byKey[P.key] ? color(byKey[P.key].series) : 'var(--line)'}`}), sel));
   const r = P.key && byKey[P.key];
   if (!r) { box.append(el('div', {class: 'empty'}, i ? 'Pick a second result to compare side by side.' : 'No result selected.')); return box; }
   box.append(el('div', {class: 'metrics'},
