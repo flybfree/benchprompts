@@ -5,6 +5,7 @@ suites/reference/ and zero to an empty reply. Run this after adding or editing t
 import json, subprocess, sys, tempfile
 from pathlib import Path
 import suites
+import runner
 T = Path(__file__).parent / "tests"
 bad = 0
 for d in sorted(p for p in T.iterdir() if (p / "check.py").exists()):
@@ -27,9 +28,33 @@ for d in sorted(p for p in T.iterdir() if (p / "check.py").exists()):
 refs = {}
 for f in sorted((suites.SUITE_DIR / "reference").glob("*.json")):
     refs.update(json.loads(f.read_text(encoding="utf-8")))
+
+def run_reference(task, ref):
+    """A string reference is scored directly. A list is a scripted model, one entry per request
+    ({"text"} and/or {"tool_calls"}), played through the real runner and tool loop."""
+    if isinstance(ref, str):
+        return suites.score(task, ref)
+    script = iter(ref)
+    def fake(ep, messages, cfg, tools=None):
+        step = next(script)
+        calls = [{"id": "", "name": c["name"], "arguments": json.dumps(c["arguments"])} for c in step.get("tool_calls", [])]
+        return dict(text=step.get("text", ""), reasoning="", tool_calls=calls, usage={}, timings={}, finish="stop",
+                    trunc=0, t0=0.0, first=0.1, last=0.2, end=0.3)
+    real, runner.stream_chat = runner.stream_chat, fake
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            row, _ = runner.run_conversation({"name": "ref", "model": "ref"}, task, 1,
+                                             {"temperature": 0, "max_tokens": 1}, Path(tmp), "selftest", {})
+            if not row["ok"]:
+                return {"score": -1, "notes": row["error"]}
+            assert next(script, None) is None, f"{task.stem}: scripted replies left over"
+            return json.loads((Path(tmp) / "ref" / f"{task.stem}_r1" / "t1" / "check.json").read_text(encoding="utf-8"))
+    finally:
+        runner.stream_chat = real
+
 counts = {}
 for name, task in suites.load_tasks().items():
-    r = suites.score(task, refs.get(name, ""))
+    r = run_reference(task, refs.get(name, ""))
     ok = r["score"] == 1.0 and suites.score(task, "")["score"] == 0.0
     c = counts.setdefault(task.category, [0, 0]); c[0] += ok; c[1] += 1
     if not ok:

@@ -6,11 +6,16 @@
 
 Each task runs like a prompt file named after its id, but is sent verbatim (no preamble) and is
 scored from the reply text by suite_checks.py. Score = weighted mean of the checks (0-1);
-passed/total counts the checks that scored full marks."""
+passed/total counts the checks that scored full marks.
+
+Tool tasks add "tools" (OpenAI tool schemas). Agent tasks also add "tool_impls" (names from
+suite_tools.IMPLS) and "max_turns": the runner executes the calls and asks again until the model
+answers without calling a tool, for at most max_turns requests."""
 import json
 from pathlib import Path
 
 import suite_checks
+import suite_tools
 
 SUITE_DIR = Path(__file__).parent / "suites"
 TIER = {"easy": 1, "medium": 2, "hard": 3, "expert": 4}
@@ -46,17 +51,20 @@ def load_tasks():
     return out
 
 
-def score(task, text):
-    """-> {"passed", "total", "score", "detail": {check: bool}, "scores": {check: 0-1}, "notes"}"""
+def score(task, text, calls=()):
+    """`text` is the final answer, `calls` every tool call made on the way to it.
+    -> {"passed", "total", "score", "detail": {check: bool}, "scores": {check: 0-1}, "notes"}"""
     detail, scores, notes, acc, weights = {}, {}, [], 0.0, 0.0
     for spec in task.d["checks"]:
         label = spec["type"]
         while label in detail:
             label += "+"
-        if text.strip():
-            s, note = suite_checks.run_check(text, spec)
-        else:                          # an empty reply earns nothing, even for "avoid these words"
+        if not text.strip() and not calls:   # an empty reply earns nothing, even for "avoid this"
             s, note = 0.0, "empty reply"
+        elif spec["type"] in suite_tools.CHECKS:
+            s, note = suite_tools.CHECKS[spec["type"]](list(calls), spec)
+        else:
+            s, note = suite_checks.run_check(text, spec)
         w = float(spec.get("weight", 1.0))
         acc, weights = acc + w * s, weights + w
         detail[label], scores[label] = s >= 0.999, round(s, 3)

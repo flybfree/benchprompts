@@ -20,6 +20,7 @@ import argparse, csv, hashlib, json, re, subprocess, sys, threading, time, urlli
 from datetime import datetime
 from pathlib import Path
 
+import suite_tools
 import suites
 
 ROOT = Path(__file__).parent
@@ -42,7 +43,8 @@ FIELDS = ["run_id", "endpoint", "model", "gpu", "vram_gb", "system_ram_gb", "hw_
           "ttft_s", "ttft_mean_s", "total_s", "prompt_tps", "decode_tps", "tps_source",
           "prompt_tokens", "completion_tokens", "peak_context_tokens",
           "compactions", "compaction_s", "server_truncations", "finish_reason"]
-# turns.csv: one row per request (turns, repair rounds and compaction calls).
+# turns.csv: one row per request (turns, repair rounds, compaction calls, and kind "tool" for
+# each further request of an agent's tool loop; the turn's score is on its last request).
 TURN_FIELDS = ["run_id", "endpoint", "prompt", "repeat", "turn", "kind", "ttft_s", "total_s",
                "decode_s", "prompt_tokens", "completion_tokens", "prompt_tps", "decode_tps",
                "tps_source", "context_tokens_used", "tests_passed", "tests_total", "finish_reason"]
@@ -97,11 +99,13 @@ def server_info(ep):
     return info
 
 
-def stream_chat(ep, messages, cfg):
-    """Streams one completion. TTFT = request sent -> first content/reasoning token."""
+def stream_chat(ep, messages, cfg, tools=None):
+    """Streams one completion. TTFT = request sent -> first content/reasoning/tool-call token."""
     body = {"model": ep["model"], "messages": messages, "temperature": cfg["temperature"],
             "max_tokens": cfg["max_tokens"], "stream": True,
             "stream_options": {"include_usage": True}}
+    if tools:
+        body["tools"] = tools
     body.update(ep.get("extra_body", {}))
     headers = {"Content-Type": "application/json",
                "Authorization": "Bearer " + ep.get("api_key", "none")}
@@ -110,6 +114,7 @@ def stream_chat(ep, messages, cfg):
     t0 = time.perf_counter()
     first = last = None
     text, reason, usage, timings, finish, trunc = [], [], {}, {}, None, 0
+    calls = {}                                      # index -> tool call, assembled from deltas
     with urllib.request.urlopen(req, timeout=cfg.get("timeout", 1800)) as r:
         for raw in r:
             line = raw.decode("utf-8", "replace").strip()
@@ -127,7 +132,14 @@ def stream_chat(ep, messages, cfg):
                 rc = d.get("reasoning_content") or d.get("reasoning") or ""
                 if rc:
                     reason.append(rc)
-                if piece or rc:                             # thinking tokens count as first token
+                tcs = d.get("tool_calls") or []
+                for tc in tcs:
+                    slot = calls.setdefault(tc.get("index", 0), {"id": "", "name": "", "arguments": ""})
+                    fn = tc.get("function") or {}
+                    slot["id"] = tc.get("id") or slot["id"]
+                    slot["name"] = fn.get("name") or slot["name"]
+                    slot["arguments"] += fn.get("arguments") or ""
+                if piece or rc or tcs:                      # thinking tokens count as first token
                     now = time.perf_counter()
                     first = first or now
                     last = now
@@ -135,7 +147,7 @@ def stream_chat(ep, messages, cfg):
                 finish = ch.get("finish_reason") or finish
             if ev.get("truncated") or timings.get("truncated"):
                 trunc += 1
-    return dict(text="".join(text), reasoning="".join(reason), usage=usage, timings=timings, finish=finish, trunc=trunc,
+    return dict(tool_calls=[calls[i] for i in sorted(calls)], text="".join(text), reasoning="".join(reason), usage=usage, timings=timings, finish=finish, trunc=trunc,
                 t0=t0, first=first, last=last, end=time.perf_counter())
 
 
@@ -171,7 +183,9 @@ def run_tests(prompt_name, outdir, turn):
     {"passed": n, "total": n, "detail": {name: bool}}. Suite tasks are scored from
     <outdir>/response.txt instead. Writes check.json; returns (passed, total, failed_names)."""
     if prompt_name in TASKS:
-        j = suites.score(TASKS[prompt_name], (outdir / "response.txt").read_text(encoding="utf-8"))
+        tf = outdir / "tools.json"
+        calls = json.loads(tf.read_text(encoding="utf-8"))["calls"] if tf.exists() else []
+        j = suites.score(TASKS[prompt_name], (outdir / "response.txt").read_text(encoding="utf-8"), calls)
         (outdir / "check.json").write_text(json.dumps(j), encoding="utf-8")
         return j["passed"], j["total"], [k for k, v in j["detail"].items() if not v]
     d = ROOT / "tests" / prompt_name
@@ -207,6 +221,39 @@ def repair_message(passed, total, failed):
         what = f"{total - passed} of {total} automated checks failed."
     return (what + " Fix the problems and reply with the complete corrected file in a single "
             "fenced code block, with no other text.")
+
+
+def agent_loop(ep, messages, cfg, task):
+    """One user turn: request, and while an agent task's model keeps calling tools, run them and
+    ask again (at most max_turns requests). Appends the exchange to `messages`.
+    Returns (requests, calls made, transcript, final answer text)."""
+    spec = task.d if task else {}
+    tools, impls = spec.get("tools"), spec.get("tool_impls")
+    limit = spec.get("max_turns", 1) if impls else 1
+    requests, calls, transcript = [], [], []
+    while True:
+        m = stream_chat(ep, messages, cfg, tools)
+        requests.append(m)
+        asked = m["tool_calls"]
+        if not asked:
+            messages.append({"role": "assistant", "content": m["text"]})
+            return requests, calls, transcript, m["text"]
+        asked = [{**c, "id": c["id"] or f"call_{len(calls) + i}"} for i, c in enumerate(asked)]
+        calls += asked
+        results = [suite_tools.execute(impls, c["name"], c["arguments"]) if impls else None for c in asked]
+        transcript += [{"request": len(requests), "name": c["name"], "arguments": c["arguments"],
+                        "result": r} for c, r in zip(asked, results)]
+        if not impls:                               # single-shot tool task: the call is the answer
+            return requests, calls, transcript, m["text"]
+        msg = {"role": "assistant", "tool_calls": [
+            {"id": c["id"], "type": "function",
+             "function": {"name": c["name"], "arguments": c["arguments"]}} for c in asked]}
+        if m["text"]:
+            msg["content"] = m["text"]
+        messages.append(msg)
+        messages += [{"role": "tool", "tool_call_id": c["id"], "content": r} for c, r in zip(asked, results)]
+        if len(requests) >= limit:                  # still calling tools: no final answer
+            return requests, calls, transcript, ""
 
 
 def est_tokens(text):
@@ -264,17 +311,25 @@ def run_conversation(ep, pf, rep, cfg, run_dir, run_id, hw):
                     messages = list(system)
                     user = f"Summary of our conversation so far:\n{cm['text'].strip()}\n\n---\n{user}"
                 messages.append({"role": "user", "content": user})
-                m = stream_chat(ep, messages, cfg)
-                mm = metrics(m)
-                messages.append({"role": "assistant", "content": m["text"]})
+                task = pf if isinstance(pf, suites.Task) else None
+                requests, tool_calls, transcript, answer = agent_loop(ep, messages, cfg, task)
+                mms = [metrics(x) for x in requests]
+                kind = "task" if rounds == 0 else "repair"
+                for i, x in enumerate(mms[:-1]):    # requests that ended in tool calls
+                    record(kind if i == 0 else "tool", ti, x, (x["ptok"] or 0) + (x["ctok"] or 0))
+                mm = mms[-1]
                 last_ctx = (mm["ptok"] or 0) + (mm["ctok"] or 0)
-                row["server_truncations"] += mm["trunc"]
+                row["server_truncations"] += sum(x["trunc"] for x in mms)
                 tdir = outdir / (f"t{ti}" if rounds == 0 else f"t{ti}_repair{rounds}")
                 tdir.mkdir(exist_ok=True)
-                (tdir / "response.txt").write_text(m["text"], encoding="utf-8")
-                if m["reasoning"]:
-                    (tdir / "reasoning.txt").write_text(m["reasoning"], encoding="utf-8")
-                lang, code = extract_code(m["text"])
+                (tdir / "response.txt").write_text(answer, encoding="utf-8")
+                reasoning = "\n\n--- next request ---\n\n".join(x["reasoning"] for x in requests if x["reasoning"])
+                if reasoning:
+                    (tdir / "reasoning.txt").write_text(reasoning, encoding="utf-8")
+                if task and task.d.get("tools"):
+                    (tdir / "tools.json").write_text(json.dumps(
+                        {"calls": tool_calls, "transcript": transcript}, indent=1), encoding="utf-8")
+                lang, code = extract_code(answer)
                 passed, total, failed = 0, None, []
                 if code:
                     (tdir / ("solution." + EXT.get(lang, lang or "txt"))).write_text(code, encoding="utf-8")
@@ -283,7 +338,7 @@ def run_conversation(ep, pf, rep, cfg, run_dir, run_id, hw):
                     row["score"] = read_score(tdir, passed, total)
                 else:
                     row["score"] = None
-                record("task" if rounds == 0 else "repair", ti, mm, last_ctx, passed, total)
+                record(kind if len(mms) == 1 else "tool", ti, mm, last_ctx, passed, total)
                 full = total is not None and passed == total
                 final = (passed, total)
                 row["extracted"] = bool(code)
@@ -293,7 +348,7 @@ def run_conversation(ep, pf, rep, cfg, run_dir, run_id, hw):
                 else:
                     scores[-1] += f">{passed}/{total}"
                 if full and ti == len(turns) and row["turns_to_pass"] is None:
-                    row["turns_to_pass"] = sum(1 for t in trows if t["kind"] != "compaction")
+                    row["turns_to_pass"] = sum(1 for t in trows if t["kind"] in ("task", "repair"))
                 # stop when passed, out of repair rounds, or there is nothing to score against
                 if full or rounds >= repair or (total is None and code):
                     break

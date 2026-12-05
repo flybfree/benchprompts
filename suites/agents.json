@@ -1,0 +1,190 @@
+{
+ "category": "agents",
+ "description": "Multi-turn tool loops: chain tool calls to reach a goal.",
+ "tasks": [
+  {
+   "id": "agent_weather_compare",
+   "difficulty": "medium",
+   "system": "You are an agent with tools. Call tools as needed, then answer.",
+   "prompt": "Compare the current weather in Tokyo and London. Which city is warmer, and by exactly how many degrees? State the number.",
+   "temperature": 0.0,
+   "checks": [
+    {
+     "type": "tool_sequence",
+     "names": [
+      "get_weather"
+     ],
+     "weight": 1
+    },
+    {
+     "type": "keyword_coverage",
+     "weight": 2,
+     "keywords": [
+      "tokyo",
+      "7"
+     ]
+    }
+   ],
+   "tools": [
+    {
+     "type": "function",
+     "function": {
+      "name": "get_weather",
+      "description": "Current temperature for a city.",
+      "parameters": {
+       "type": "object",
+       "properties": {
+        "city": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "city"
+       ]
+      }
+     }
+    }
+   ],
+   "tool_impls": [
+    "get_weather"
+   ],
+   "max_turns": 5
+  },
+  {
+   "id": "agent_order_lookup",
+   "difficulty": "hard",
+   "system": "You are an agent with tools. Chain them as needed, then answer.",
+   "prompt": "How many orders has the customer named Alice placed? Use the tools to look it up, then give the number.",
+   "temperature": 0.0,
+   "checks": [
+    {
+     "type": "tool_sequence",
+     "weight": 2,
+     "names": [
+      "find_customer",
+      "get_order_count"
+     ]
+    },
+    {
+     "type": "keyword_coverage",
+     "weight": 1,
+     "keywords": [
+      "3"
+     ]
+    }
+   ],
+   "tools": [
+    {
+     "type": "function",
+     "function": {
+      "name": "find_customer",
+      "description": "Look up a customer id by name.",
+      "parameters": {
+       "type": "object",
+       "properties": {
+        "name": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "name"
+       ]
+      }
+     }
+    },
+    {
+     "type": "function",
+     "function": {
+      "name": "get_order_count",
+      "description": "Number of orders for a customer id.",
+      "parameters": {
+       "type": "object",
+       "properties": {
+        "customer_id": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "customer_id"
+       ]
+      }
+     }
+    }
+   ],
+   "tool_impls": [
+    "find_customer",
+    "get_order_count"
+   ],
+   "max_turns": 6
+  },
+  {
+   "id": "agent_stock_value",
+   "difficulty": "hard",
+   "system": "You are an agent with tools. Use them, then give the total.",
+   "prompt": "I own 12 shares of AAPL. What is their total value in dollars? Use the tools and state the dollar amount.",
+   "temperature": 0.0,
+   "checks": [
+    {
+     "type": "tool_sequence",
+     "names": [
+      "get_stock_price"
+     ],
+     "weight": 1
+    },
+    {
+     "type": "keyword_coverage",
+     "weight": 2,
+     "keywords": [
+      [
+       "2250",
+       "2,250"
+      ]
+     ]
+    }
+   ],
+   "tools": [
+    {
+     "type": "function",
+     "function": {
+      "name": "get_stock_price",
+      "description": "Latest price for a ticker.",
+      "parameters": {
+       "type": "object",
+       "properties": {
+        "ticker": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "ticker"
+       ]
+      }
+     }
+    },
+    {
+     "type": "function",
+     "function": {
+      "name": "calculate",
+      "description": "Evaluate an arithmetic expression.",
+      "parameters": {
+       "type": "object",
+       "properties": {
+        "expression": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "expression"
+       ]
+      }
+     }
+    }
+   ],
+   "tool_impls": [
+    "calculate",
+    "get_stock_price"
+   ],
+   "max_turns": 6
+  }
+ ]
+}

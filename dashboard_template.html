@@ -305,6 +305,7 @@ function paneView(i) {
   const views = [];
   if (t.code && (t.ext === 'html' || t.ext === 'htm')) views.push('preview');
   if (t.code) views.push('code');
+  if (t.tools) views.push('tools');
   views.push('response');
   if (t.reasoning) views.push('reasoning');
   views.push('checks', 'score');
@@ -318,6 +319,9 @@ function paneView(i) {
     box.append(el('div', {class: 'row'}, el('button', {class: 'sm', onclick: e => { navigator.clipboard.writeText(text || ''); e.target.textContent = 'Copied'; }}, 'Copy'),
       el('span', {class: 'sub'}, `${(text || '').length.toLocaleString()} chars`)));
     box.append(el('pre', {}, text || '(empty)'));
+  } else if (P.view === 'tools') {
+    if (!t.tools.length) box.append(el('div', {class: 'empty'}, 'No tool calls made.'));
+    else box.append(el('pre', {}, t.tools.map(c => `request ${c.request}: ${c.name}(${c.arguments})` + (c.result == null ? '' : `\n  -> ${c.result}`)).join('\n\n')));
   } else if (P.view === 'score') {
     scoreView(box, r, t);
   } else {

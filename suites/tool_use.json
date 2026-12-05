@@ -1,0 +1,201 @@
+{
+ "category": "tool_use",
+ "description": "Agent/tool-use: correct call, arg accuracy, tool selection, restraint.",
+ "tasks": [
+  {
+   "id": "tool_weather",
+   "difficulty": "easy",
+   "system": "You have tools. Call one when it answers the question.",
+   "prompt": "What's the weather in Tokyo right now? Use the tool.",
+   "temperature": 0.0,
+   "checks": [
+    {
+     "type": "tool_call",
+     "name": "get_weather",
+     "args_include": {
+      "city": "Tokyo"
+     }
+    }
+   ],
+   "tools": [
+    {
+     "type": "function",
+     "function": {
+      "name": "get_weather",
+      "description": "Get the current weather for a city.",
+      "parameters": {
+       "type": "object",
+       "properties": {
+        "city": {
+         "type": "string",
+         "description": "City name."
+        }
+       },
+       "required": [
+        "city"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "tool_calc",
+   "difficulty": "medium",
+   "system": "You have tools. Use the calculator for arithmetic.",
+   "prompt": "What is 47 multiplied by 89? Use the calculator tool.",
+   "temperature": 0.0,
+   "checks": [
+    {
+     "type": "tool_call",
+     "name": "calculate"
+    }
+   ],
+   "tools": [
+    {
+     "type": "function",
+     "function": {
+      "name": "calculate",
+      "description": "Evaluate an arithmetic expression.",
+      "parameters": {
+       "type": "object",
+       "properties": {
+        "expression": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "expression"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "tool_select",
+   "difficulty": "hard",
+   "system": "You have several tools. Pick the right one.",
+   "prompt": "What's the latest stock price of Apple (AAPL)?",
+   "temperature": 0.0,
+   "checks": [
+    {
+     "type": "tool_call",
+     "name": "get_stock_price",
+     "args_include": {
+      "ticker": "AAPL"
+     }
+    }
+   ],
+   "tools": [
+    {
+     "type": "function",
+     "function": {
+      "name": "get_weather",
+      "description": "Get the current weather for a city.",
+      "parameters": {
+       "type": "object",
+       "properties": {
+        "city": {
+         "type": "string",
+         "description": "City name."
+        }
+       },
+       "required": [
+        "city"
+       ]
+      }
+     }
+    },
+    {
+     "type": "function",
+     "function": {
+      "name": "get_stock_price",
+      "description": "Get the latest stock price for a ticker symbol.",
+      "parameters": {
+       "type": "object",
+       "properties": {
+        "ticker": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "ticker"
+       ]
+      }
+     }
+    },
+    {
+     "type": "function",
+     "function": {
+      "name": "get_time",
+      "description": "Get the current time in a timezone.",
+      "parameters": {
+       "type": "object",
+       "properties": {
+        "timezone": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "timezone"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "tool_restraint",
+   "difficulty": "hard",
+   "system": "You have tools, but only use one if it is actually needed.",
+   "prompt": "In one sentence, explain what photosynthesis is.",
+   "temperature": 0.0,
+   "checks": [
+    {
+     "type": "tool_call",
+     "expect_no_call": true
+    }
+   ],
+   "tools": [
+    {
+     "type": "function",
+     "function": {
+      "name": "get_weather",
+      "description": "Get the current weather for a city.",
+      "parameters": {
+       "type": "object",
+       "properties": {
+        "city": {
+         "type": "string",
+         "description": "City name."
+        }
+       },
+       "required": [
+        "city"
+       ]
+      }
+     }
+    },
+    {
+     "type": "function",
+     "function": {
+      "name": "get_stock_price",
+      "description": "Get the latest stock price for a ticker symbol.",
+      "parameters": {
+       "type": "object",
+       "properties": {
+        "ticker": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "ticker"
+       ]
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

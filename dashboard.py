@@ -39,9 +39,11 @@ def load_conv(d):
     for sub in sorted((x for x in d.iterdir() if x.is_dir()), key=lambda x: turn_key(x.name)):
         sol = next(iter(sorted(sub.glob("solution.*"))), None)
         chk = read(sub / "check.json")
+        tl = read(sub / "tools.json")
         turns.append({"name": sub.name, "response": read(sub / "response.txt"), "reasoning": read(sub / "reasoning.txt"),
                       "code": read(sol) if sol else None, "ext": sol.suffix[1:] if sol else None,
-                      "check": json.loads(chk) if chk else None})
+                      "check": json.loads(chk) if chk else None,
+                      "tools": json.loads(tl)["transcript"] if tl else None})
     comps = [read(p) for p in sorted(d.glob("compaction_*.txt"))]
     return {"turns": turns, "compactions": comps}
 
@@ -95,7 +97,8 @@ def build_data():
     pm = prompt_meta()
     for name, task in suites.load_tasks().items():
         system = task.d.get("system")
-        prompts[name] = (f"[system] {system}\n\n" if system else "") + task.d["prompt"]
+        tools = ", ".join(t["function"]["name"] for t in task.d.get("tools", []))
+        prompts[name] = (f"[system] {system}\n\n" if system else "") + task.d["prompt"] + (f"\n\n[tools] {tools}" if tools else "")
         pm[name] = task.meta
     return {"runs": runs, "prompts": prompts, "rubrics": load_rubrics(), "scores": load_scores(), "promptMeta": pm}
 

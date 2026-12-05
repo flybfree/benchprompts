@@ -49,13 +49,18 @@ result folders to judge correctness visually.
 ## Short task suites
 `suites/<category>.json` holds many short single-reply tasks per file, ported from
 [aibench](https://github.com/flybfree/AIBenchmarking): code_generation (6, incl. SQL), reasoning (33),
-summarization (3), long_context (4), creative_writing (4). The prompt files above are category `coding`.
+summarization (3), long_context (4), creative_writing (4), tool_use (4), agents (3). The prompt files
+above are category `coding`.
 
 - Each task runs like a prompt file named after its id, sent verbatim (no preamble) with its own
   system message and temperature. `max_tokens` comes from the run config. No repair rounds.
 - Scored from the reply text by `suite_checks.py`: `score` (0-1) is the weighted mean of the checks;
   `tests_passed/total` counts checks with full marks.
-- `suites/reference/` holds a full-marks reply per task for `selftest.py`.
+- `suites/reference/` holds a full-marks reply per task for `selftest.py` (for tool tasks, a scripted
+  model that is played through the real tool loop).
+- Tool tasks send tool definitions, so the server must support OpenAI-style `tools`. For agent tasks
+  the runner executes the calls (canned tools in `suite_tools.py`) and asks again, up to the task's
+  `max_turns`. Calls and results are saved to `t1/tools.json` and shown in the dashboard's **Tools** view.
 - Select with `--tags reasoning,summarization` or `--prompts reason_expert,code_sql`; `--tags coding`
   runs only the prompt files. With no filter, everything runs.
 

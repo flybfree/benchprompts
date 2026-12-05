@@ -1,0 +1,39 @@
+{
+ "tool_weather": [
+  {
+   "tool_calls": [
+    {
+     "name": "get_weather",
+     "arguments": {
+      "city": "Tokyo"
+     }
+    }
+   ]
+  }
+ ],
+ "tool_calc": [
+  {
+   "tool_calls": [
+    {
+     "name": "calculate",
+     "arguments": {
+      "expression": "47 * 89"
+     }
+    }
+   ]
+  }
+ ],
+ "tool_select": [
+  {
+   "tool_calls": [
+    {
+     "name": "get_stock_price",
+     "arguments": {
+      "ticker": "AAPL"
+     }
+    }
+   ]
+  }
+ ],
+ "tool_restraint": "Photosynthesis is how plants use light to turn water and carbon dioxide into sugar and oxygen."
+}

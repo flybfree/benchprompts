@@ -1,0 +1,73 @@
+{
+ "agent_weather_compare": [
+  {
+   "tool_calls": [
+    {
+     "name": "get_weather",
+     "arguments": {
+      "city": "Tokyo"
+     }
+    },
+    {
+     "name": "get_weather",
+     "arguments": {
+      "city": "London"
+     }
+    }
+   ]
+  },
+  {
+   "text": "Tokyo is warmer than London by 7 degrees."
+  }
+ ],
+ "agent_order_lookup": [
+  {
+   "tool_calls": [
+    {
+     "name": "find_customer",
+     "arguments": {
+      "name": "Alice"
+     }
+    }
+   ]
+  },
+  {
+   "tool_calls": [
+    {
+     "name": "get_order_count",
+     "arguments": {
+      "customer_id": "C7"
+     }
+    }
+   ]
+  },
+  {
+   "text": "Alice has placed 3 orders."
+  }
+ ],
+ "agent_stock_value": [
+  {
+   "tool_calls": [
+    {
+     "name": "get_stock_price",
+     "arguments": {
+      "ticker": "AAPL"
+     }
+    }
+   ]
+  },
+  {
+   "tool_calls": [
+    {
+     "name": "calculate",
+     "arguments": {
+      "expression": "12 * 187.50"
+     }
+    }
+   ]
+  },
+  {
+   "text": "Your 12 shares are worth $2,250.00."
+  }
+ ]
+}
