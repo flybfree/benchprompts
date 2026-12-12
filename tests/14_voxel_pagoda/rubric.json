@@ -1,0 +1,37 @@
+[
+ {
+  "id": "renders",
+  "label": "Complete scene",
+  "hint": "Opens directly in Chrome and renders a complete, framed 3D diorama"
+ },
+ {
+  "id": "pagoda",
+  "label": "Pagoda design",
+  "hint": "Clearly recognizable multi-story pagoda with layered roofs and architectural detail"
+ },
+ {
+  "id": "voxel",
+  "label": "Voxel craft",
+  "hint": "Consistent, deliberate block-built forms with varied scale and detail"
+ },
+ {
+  "id": "garden",
+  "label": "Garden composition",
+  "hint": "Beautiful, varied garden with trees, plants, paths or stones, and decorative details"
+ },
+ {
+  "id": "blossoms",
+  "label": "Cherry blossoms",
+  "hint": "Several distinct cherry blossom trees with convincing colorful blocky foliage"
+ },
+ {
+  "id": "palette",
+  "label": "Color and lighting",
+  "hint": "Cohesive, colorful materials and attractive lighting, shadows, and atmosphere"
+ },
+ {
+  "id": "presentation",
+  "label": "Visual polish",
+  "hint": "Strong composition, clear centerpiece, useful camera framing, and smooth presentation"
+ }
+]

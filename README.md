@@ -41,6 +41,7 @@ The preamble used is `preamble.<python|node|html>.md` by language.
 | 11 | webgl_cube | webgl | 3 | static checks + manual look |
 | 12 | js_deep_clone_equal | node | 2 | node tests |
 | 13 | py_ledger | python, 3 turns | 3 | unit tests per turn (cumulative) |
+| 14 | voxel_pagoda | html | 3 | static checks + manual look |
 
 Static checks for HTML/WebGL only prove required pieces are present; open `solution.html` from the
 result folders to judge correctness visually.
