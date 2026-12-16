@@ -5,9 +5,12 @@ import csv, sys
 from collections import defaultdict
 from pathlib import Path
 
+from dashboard import drop_short_prompt_tps
+
 args = sys.argv[1:]
 by = args[args.index("--by") + 1] if "--by" in args else "lang"
 rows = list(csv.DictReader(open(Path(args[0]) / "results.csv", encoding="utf-8")))
+drop_short_prompt_tps(Path(args[0]), rows)
 f = lambda x: float(x) if x not in ("", None) else None
 groups = defaultdict(list)
 for r in rows:

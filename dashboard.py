@@ -19,6 +19,8 @@ import suites
 ROOT = Path(__file__).parent
 RESULTS = ROOT / "results"
 MAX_FILE = 400_000  # characters per embedded file
+# Below this, prompt t/s mostly measures the fixed start-up delay of a request, not processing speed.
+MIN_PP_TOKENS = 2000
 
 
 def read(p):
@@ -48,8 +50,23 @@ def load_conv(d):
     return {"turns": turns, "compactions": comps}
 
 
+def drop_short_prompt_tps(d, rows):
+    """Blank prompt_tps where the first request's prompt was under MIN_PP_TOKENS (results.csv keeps it)."""
+    first = {}
+    if (d / "turns.csv").exists():
+        for t in csv.DictReader(open(d / "turns.csv", encoding="utf-8")):
+            if t["kind"] != "compaction":
+                first.setdefault((t["endpoint"], t["prompt"], t["repeat"]), t["prompt_tokens"])
+    for r in rows:
+        n = first.get((r["endpoint"], r["prompt"], r["repeat"]))
+        if not n or float(n) < MIN_PP_TOKENS:
+            r["prompt_tps"] = ""
+    return rows
+
+
 def load_run(d):
     rows = list(csv.DictReader(open(d / "results.csv", encoding="utf-8"))) if (d / "results.csv").exists() else []
+    drop_short_prompt_tps(d, rows)
     try:
         meta = json.loads((d / "run_meta.json").read_text(encoding="utf-8"))
     except Exception:

@@ -103,6 +103,35 @@
      "n": 5
     }
    ]
+  },
+  {
+   "id": "lc_long_log",
+   "difficulty": "hard",
+   "system": "Answer only using facts stated in the text. Be concise.",
+   "filler": {
+    "lines": 800,
+    "seed": 7,
+    "needles": [
+     "Note: the spare impeller is stored in locker 48213.",
+     "Note: the night supervisor this quarter is Imogen Vasquez-Thorne.",
+     "Note: the pressure test was moved to 17 March."
+    ]
+   },
+   "prompt": "The text above is a maintenance log. 1) Which locker holds the spare impeller? 2) Who is the night supervisor this quarter? 3) What date was the pressure test moved to?",
+   "temperature": 0.2,
+   "checks": [
+    {
+     "type": "keyword_coverage",
+     "keywords": [
+      "48213",
+      "Vasquez-Thorne",
+      [
+       "17 March",
+       "March 17"
+      ]
+     ]
+    }
+   ]
   }
  ]
 }

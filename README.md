@@ -49,7 +49,7 @@ result folders to judge correctness visually.
 ## Short task suites
 `suites/<category>.json` holds many short single-reply tasks per file, ported from
 [aibench](https://github.com/flybfree/AIBenchmarking): code_generation (6, incl. SQL), reasoning (33),
-summarization (3), long_context (4), creative_writing (4), tool_use (4), agents (3). The prompt files
+summarization (3), long_context (5), creative_writing (4), tool_use (4), agents (3). The prompt files
 above are category `coding`.
 
 - Each task runs like a prompt file named after its id, sent verbatim (no preamble) with its own
@@ -76,6 +76,10 @@ Endpoints run concurrently (one request at a time per endpoint). Output in `resu
 Prompts starting with `<!-- no-preamble -->` are sent verbatim without `preamble.md`
 (for non-Python or self-contained prompts). Tests: `tests/<prompt>/check.py <outdir>` prints
 JSON `{"passed": n, "total": n}`; language-agnostic.
+
+Prompt t/s in the dashboard and `report.py` only counts requests whose prompt is 2,000+ tokens (shorter ones
+mostly measure start-up delay; `results.csv` keeps every value). The `lc_long_log` task (~20k generated tokens,
+new first line each run so it isn't cached) is there to measure it.
 
 Metrics: ttft_s, total_s, prompt_tps, decode_tps (server `timings` if available e.g. llama.cpp,
 else client-derived; see tps_source), prompt/completion tokens, compactions.

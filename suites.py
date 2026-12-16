@@ -12,6 +12,7 @@ Tool tasks add "tools" (OpenAI tool schemas). Agent tasks also add "tool_impls" 
 suite_tools.IMPLS) and "max_turns": the runner executes the calls and asks again until the model
 answers without calling a tool, for at most max_turns requests."""
 import json
+import random
 from pathlib import Path
 
 import suite_checks
@@ -39,6 +40,19 @@ class Task:
         return m
 
 
+def filler_log(spec):
+    """A long, repeatable maintenance log for throughput tasks: spec["lines"] lines, with each
+    spec["needles"] sentence buried at an even spacing. Same spec, same text."""
+    rng = random.Random(spec.get("seed", 0))
+    lines = [f"Entry {i:04d}: pump {rng.randint(1, 40)} on line {rng.randint(1, 9)} moved "
+             f"{rng.randint(100, 999)} litres; status {rng.choice(['nominal', 'checked', 'steady', 'logged'])}."
+             for i in range(1, spec["lines"] + 1)]
+    needles = spec["needles"]
+    for k, needle in enumerate(needles):
+        lines.insert((k + 1) * spec["lines"] // (len(needles) + 1), needle)
+    return "\n".join(lines)
+
+
 def load_tasks():
     """{task id: Task}, in file then definition order."""
     out = {}
@@ -47,6 +61,8 @@ def load_tasks():
         for d in s["tasks"]:
             if d["id"] in out:
                 raise ValueError(f"duplicate task id {d['id']} in {f.name}")
+            if "filler" in d:
+                d = {**d, "prompt": filler_log(d["filler"]) + "\n\n" + d["prompt"]}
             out[d["id"]] = Task(s["category"], d)
     return out
 

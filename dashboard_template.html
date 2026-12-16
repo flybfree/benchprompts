@@ -234,7 +234,7 @@ function summaryCards(rows) {
       el('div', {class: 'kpis'},
         kpi(a ? fmt(a.mean, 0) + '%' : '–', 'avg auto score'),
         kpi(fmt(speed(rs, 'decode_tps')), 'decode t/s'),
-        kpi(fmt(speed(rs, 'prompt_tps'), 0), 'prompt t/s'),
+        kpi(fmt(speed(rs, 'prompt_tps'), 0), 'prompt t/s (2k+ tokens)'),
         kpi(fmt(speed(rs, 'ttft_s'), 2) + 's', 'ttft'),
       ),
       el('div', {class: 'sub', style: 'margin-top:10px'}, `${new Set(rs.map(r => r.prompt)).size} prompt(s) · ${rs.length} result(s) · ${rs.filter(r => r.ok !== 'True').length} failed · ${rs.reduce((s, r) => s + (num(r.compactions) || 0), 0)} compactions · manual ${ms.length ? fmt(mean(ms.map(x => x.pct)), 0) + '% over ' + ms.length + ' scored' : 'none scored yet'}`)));
@@ -332,7 +332,7 @@ if (k === 'manual') { const g = getManual(r); return el('td', {class: 'n'}, g ? 
 }
 
 // ---- charts tab
-const METRICS = {pct: ['Score (%)', 0], decode_tps: ['Decode speed (tokens/s)', 1], prompt_tps: ['Prompt processing (tokens/s)', 0], ttft_s: ['Time to first token (s)', 2],
+const METRICS = {pct: ['Score (%)', 0], decode_tps: ['Decode speed (tokens/s)', 1], prompt_tps: ['Prompt processing (tokens/s, 2k+ token prompts)', 0], ttft_s: ['Time to first token (s)', 2],
   total_s: ['Total time (s)', 1], completion_tokens: ['Output tokens', 0], compactions: ['Compactions', 1], manual: ['Manual score (% of rubric)', 0]};
 function chartsTab(m) {
   const rows = filtered();

@@ -283,6 +283,7 @@ def run_conversation(ep, pf, rep, cfg, run_dir, run_id, hw):
     if isinstance(pf, suites.Task):
         repair = 0                                  # repair rounds are for code files
     messages, last_ctx, final = list(system), 0, (None, None)
+    task_spec = pf.d if isinstance(pf, suites.Task) else {}
     t_start = time.perf_counter()
 
     def record(kind, turn, mm, ctx_used, passed=None, total=None):
@@ -298,6 +299,8 @@ def run_conversation(ep, pf, rep, cfg, run_dir, run_id, hw):
     try:
         for ti, raw in enumerate(turns, 1):
             user = first_turn_text(meta, raw) if ti == 1 else raw
+            if task_spec.get("filler"):     # unique first line: a prompt cache must not skip the timed work
+                user = f"Log export {run_id}-{rep}\n{user}"
             rounds = 0
             while True:
                 # compaction: would this request overflow the context budget?
