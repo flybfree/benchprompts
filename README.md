@@ -152,3 +152,7 @@ check; deliberately broken copies fail exactly the matching checks. If Chrome is
 skipped. Rendering quality, lighting correctness and polish remain for your manual rubric.
 
 `<!-- base: <prompt stem> -->` in a prompt file starts from another prompt's turns and adds its own.
+
+## License
+
+The [MITNC-1.0 (MIT + NO CLAUDE)](LICENSE) license (`LicenseRef-MITNC-1.0`) applies only to original copyrightable material that flybfree owns or has authority to license. Third-party material, public-domain material, existing third-party license terms, attribution notices, and previously granted rights remain unaffected.
