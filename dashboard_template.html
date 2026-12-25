@@ -17,7 +17,8 @@ nav button.on,.tab.on{background:var(--panel2);color:var(--text);border-color:va
 .sp{flex:1}
 select,input{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:7px;padding:5px 8px;font:inherit}
 main{padding:18px 20px;max-width:1700px;margin:0 auto}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px;margin-bottom:18px}
+.times{margin:10px 0 0}.times>div{max-height:320px;overflow:auto;margin-top:8px}.times td{padding:3px 8px}
+.cards{display:grid;align-items:start;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px;margin-bottom:18px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
 .card h3{margin:0 0 2px;font-size:15px;display:flex;align-items:center;gap:8px}
 .dot{width:10px;height:10px;border-radius:50%;display:inline-block}
@@ -272,9 +273,23 @@ function summaryCards(rows) {
         kpi(fmt(speed(rs, 'prompt_tps'), 0), 'prompt t/s (2k+ tokens)'),
         kpi(fmt(speed(rs, 'ttft_s'), 2) + 's', 'ttft'),
       ),
-      el('div', {class: 'sub', style: 'margin-top:10px'}, `${new Set(rs.map(r => r.prompt)).size} prompt(s) · ${rs.length} result(s) · ${rs.filter(r => r.ok !== 'True').length} failed · ${rs.reduce((s, r) => s + (num(r.compactions) || 0), 0)} compactions · manual ${ms.length ? fmt(mean(ms.map(x => x.pct)), 0) + '% over ' + ms.length + ' scored' : 'none scored yet'}`)));
+      el('div', {class: 'sub', style: 'margin-top:10px'}, `${new Set(rs.map(r => r.prompt)).size} prompt(s) · ${rs.length} result(s) · ${rs.filter(r => r.ok !== 'True').length} failed · ${rs.reduce((s, r) => s + (num(r.compactions) || 0), 0)} compactions · manual ${ms.length ? fmt(mean(ms.map(x => x.pct)), 0) + '% over ' + ms.length + ' scored' : 'none scored yet'}`),
+      taskTimes(rs.filter(inSuite), sr)));
   }
   return wrap;
+}
+// the time of every task behind a card's suite time, slowest first; stays open across re-renders
+const openTimes = new Set();
+function taskTimes(rows, sr) {
+  const by = new Map();
+  for (const r of rows) { const t = num(r.total_s); if (t != null) (by.get(r.prompt) || by.set(r.prompt, []).get(r.prompt)).push(t); }
+  const key = `${rows[0] && rows[0].machine}|${sr}`;
+  const d = el('details', {class: 'times', ...(openTimes.has(key) ? {open: ''} : {})}, el('summary', {}, 'Time per task'),
+    el('div', {}, el('table', {}, el('tbody', {}, [...by].map(([p, v]) => [p, mean(v), v.length]).sort((a, b) => b[1] - a[1]).map(([p, t, n]) =>
+      el('tr', {onclick: () => openOutput(rows.filter(r => r.prompt === p).pop())}, el('td', {}, p),
+        el('td', {class: 'n'}, fmt(t, 1) + 's', n > 1 ? el('span', {class: 'sub'}, ` avg of ${n}`) : null)))))));
+  d.ontoggle = () => { d.open ? openTimes.add(key) : openTimes.delete(key); };
+  return d;
 }
 
 // category x series: the overview when there are too many prompts to read one by one

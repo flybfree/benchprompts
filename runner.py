@@ -407,7 +407,7 @@ def worker(ep, prompts, cfg, run_dir, run_id, writers, files, lock):
                 for f in files:                 # keep finished rows if the run is stopped
                     f.flush()
                 print(f"[{ep['name']}] {row['prompt']} r{rep}: ok={row['ok']} turns={row['turns']} "
-                      f"ttft={row['ttft_s']} dec={row['decode_tps']} t/s pp={row['prompt_tps']} t/s "
+                      f"total={row['total_s']}s ttft={row['ttft_s']}s dec={row['decode_tps']} t/s pp={row['prompt_tps']} t/s "
                       f"tests={row['tests_passed']}/{row['tests_total']} compactions={row['compactions']} "
                       f"{row['error'] or ''}", flush=True)
 
