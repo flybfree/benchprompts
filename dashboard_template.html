@@ -22,7 +22,7 @@ main{padding:18px 20px;max-width:1700px;margin:0 auto}
 .card h3{margin:0 0 2px;font-size:15px;display:flex;align-items:center;gap:8px}
 .dot{width:10px;height:10px;border-radius:50%;display:inline-block}
 .sub{color:var(--mut);font-size:12.5px}
-.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:10px;margin-top:12px}
 .kpi b{display:block;font-size:19px;font-variant-numeric:tabular-nums}
 .kpi span{color:var(--mut);font-size:11.5px;text-transform:uppercase;letter-spacing:.04em}
 table{border-collapse:collapse;width:100%;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
@@ -253,20 +253,26 @@ const present = rows => SERIES.filter(sr => rows.some(r => r.series === sr));
 
 function summaryCards(rows) {
   const wrap = el('div', {class: 'cards'});
+  const inSuite = r => r.prompt in D.prompts;            // tasks since removed from the repo don't count
+  const suite = new Set(rows.filter(inSuite).map(r => r.prompt)).size;
   for (const sr of present(rows)) {
     const rs = rows.filter(r => r.series === sr);
     const ms = rs.map(getManual).filter(x => x && x.done);
     const a = aggregate(rs, autoScore);
+    // one pass through the suite: each task counts once, at its average over repeats and runs
+    const time = aggregate(rs.filter(inSuite), r => num(r.total_s));
+    const tasks = time ? time.prompts.length : 0;
     wrap.append(el('div', {class: 'card'},
       el('h3', {}, dot(sr), sr),
       el('div', {class: 'sub'}, ['model', 'endpoint', 'engine'].filter(k => k !== S.by).map(k => listed(rs, k)).join(' · ') + ` · effort: ${listed(rs, 'reasoning_effort')}`),
       el('div', {class: 'kpis'},
         kpi(a ? fmt(a.mean, 0) + '%' : '–', 'avg auto score'),
+        kpi(time ? fmt(time.mean * tasks, 0) + 's' : '–', tasks < suite ? `suite time · only ${tasks} of ${suite} tasks` : `suite time · ${tasks} tasks`),
         kpi(fmt(speed(rs, 'decode_tps')), 'decode t/s'),
         kpi(fmt(speed(rs, 'prompt_tps'), 0), 'prompt t/s (2k+ tokens)'),
         kpi(fmt(speed(rs, 'ttft_s'), 2) + 's', 'ttft'),
       ),
-      el('div', {class: 'sub', style: 'margin-top:10px'}, `${new Set(rs.map(r => r.prompt)).size} prompt(s) · ${rs.length} result(s) · ${rs.filter(r => r.ok !== 'True').length} failed · ${rs.reduce((s, r) => s + (num(r.compactions) || 0), 0)} compactions · ${fmt(rs.reduce((s, r) => s + (num(r.total_s) || 0), 0), 0)} s total task time · manual ${ms.length ? fmt(mean(ms.map(x => x.pct)), 0) + '% over ' + ms.length + ' scored' : 'none scored yet'}`)));
+      el('div', {class: 'sub', style: 'margin-top:10px'}, `${new Set(rs.map(r => r.prompt)).size} prompt(s) · ${rs.length} result(s) · ${rs.filter(r => r.ok !== 'True').length} failed · ${rs.reduce((s, r) => s + (num(r.compactions) || 0), 0)} compactions · manual ${ms.length ? fmt(mean(ms.map(x => x.pct)), 0) + '% over ' + ms.length + ' scored' : 'none scored yet'}`)));
   }
   return wrap;
 }
