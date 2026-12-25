@@ -1,19 +1,21 @@
 # benchprompts
 
-Coding prompts for comparing local models on identical tasks.
+Prompts and short tasks for comparing local models on identical work, on the same machine.
+
+Agents helping to run or assess benchmarks: start with [AGENTS.md](AGENTS.md).
 
 ## Design rules
 - **Self-contained**: each prompt includes everything the model needs. No follow-up questions.
 - **Exact interface**: function/class names and signatures are fixed so a hidden test file can import `solution.py`.
-- **Single output**: the model returns one Python file in one fenced code block, no prose required.
+- **Single output**: the model returns one file in one fenced code block, no prose required.
   (`preamble: none` prompts may also be answered with a bare, complete HTML document.)
-- **Stdlib only**, Python 3.10+.
+- **Stdlib only**: the harness needs Python 3.10+; Python solutions use the standard library.
 - **Objectively scorable**: pass/fail via tests (hidden from the model), not vibes.
 - **Tiered difficulty**: easy (1), medium (2), hard (3) to separate small and large models.
 
 ## Prompt file layout
-Each `prompts/NN_name.md` holds only the text sent to the model. The shared preamble in
-`preamble.md` is prepended by the runner.
+Each `prompts/NN_name.md` holds metadata lines and the text sent to the model. The runner prepends the shared
+preamble for its language.
 
 ## Suggested scoring (per prompt)
 - Tests passed / total (primary)
@@ -73,7 +75,7 @@ and required names or objects, so they show grey as "static". Score the writing 
 **Outputs -> Score**; each task's rubric is its `criteria` list in `suites/creative_writing.json`.
 
 ## Running
-    cp endpoints.example.json endpoints.json   # edit: 1-2 OpenAI-compatible endpoints
+    cp endpoints.example.json endpoints.json   # edit: 1-2 OpenAI-compatible endpoints, on different machines
     python runner.py endpoints.json [--prompts 01,09] [--tags webgl,python] [--repeats 3]
 
 Endpoints run concurrently (one request at a time per endpoint). Output in `results/<run_id>/`:
@@ -81,8 +83,7 @@ Endpoints run concurrently (one request at a time per endpoint). Output in `resu
 `turns.csv` (one row per request: turn, repair round, compaction), and per-conversation folders
 `<prompt>_rN/` with `t1/`, `t2/`... (`response.txt`, extracted `solution.*`), `compaction_N.txt`, `result.json`.
 
-Prompts starting with `<!-- no-preamble -->` are sent verbatim without `preamble.md`
-(for non-Python or self-contained prompts). Tests: `tests/<prompt>/check.py <outdir>` prints
+Prompts with `<!-- preamble: none -->` are sent verbatim (self-contained prompts). Tests: `tests/<prompt>/check.py <outdir>` prints
 JSON `{"passed": n, "total": n}`; language-agnostic.
 
 Prompt t/s in the dashboard and `report.py` only counts requests whose prompt is 2,000+ tokens (shorter ones
@@ -137,12 +138,12 @@ In category averages every prompt weighs the same however often it was repeated,
 standard deviation between repeats of one prompt.
 Per-check detail (`check.json`) is saved by runs made after this feature was added.
 
-## Manual scoring (09 falling_sand, 10 webgl_plasma, 11 webgl_cube)
-These prompts have `<!-- scoring: manual -->`; their automated score is shown grey as "static" (presence
+## Manual scoring (09-11, 14, 15 and creative writing)
+These tasks have `scoring: manual` set; their automated score is shown grey as "static" (presence
 checks only). Score them yourself in the dashboard: **Outputs -> Score** tab, per turn, rubric items
 marked 0 (fails) / 1 (partial) / 2 (good) plus notes. Rubrics live in `tests/<prompt>/rubric.json`
 (edit freely; `tests/_default_rubric.json` is used for prompts without one). Totals appear in the
-**Manual** column, on the endpoint cards and as a chart metric.
+**Manual** column, on the model cards and as a chart metric.
 Run `python dashboard.py --serve --open` so scores are saved to `scores.json` on disk; opening the plain
 `dashboard.html` file keeps scores in the browser only (use "Export scores.json" to keep a copy).
 
