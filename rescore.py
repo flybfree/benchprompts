@@ -32,4 +32,5 @@ for run in runs:
         (cd / "result.json").write_text(json.dumps(r, indent=1))
     with open(f, "w", newline="", encoding="utf-8") as fh:
         w = csv.DictWriter(fh, fields); w.writeheader(); w.writerows(rows)
+    runner.write_report(run)          # scores may have changed
 print("rescored", len(runs), "run(s)")

@@ -4,6 +4,9 @@
       {"id": "...", "difficulty": "easy|medium|hard|expert", "system": "...", "prompt": "...",
        "temperature": 0.2, "checks": [{"type": "...", "weight": 1, ...}]}]}
 
+"scoring": "manual" (file or task) adds the dashboard's Score view; "criteria" (file or task,
+[{"id", "label", "hint"}]) is its rubric.
+
 Each task runs like a prompt file named after its id, but is sent verbatim (no preamble) and is
 scored from the reply text by suite_checks.py. Score = weighted mean of the checks (0-1);
 passed/total counts the checks that scored full marks.
@@ -35,6 +38,8 @@ class Task:
              "tier": str(TIER[self.d["difficulty"]]), "preamble": "none"}
         if self.d.get("system"):
             m["system"] = self.d["system"]
+        if self.d.get("scoring"):
+            m["scoring"] = self.d["scoring"]
         if "temperature" in self.d:
             m["temperature"] = self.d["temperature"]
         return m
@@ -58,7 +63,9 @@ def load_tasks():
     out = {}
     for f in sorted(SUITE_DIR.glob("*.json")):
         s = json.loads(f.read_text(encoding="utf-8"))
+        shared = {k: s[k] for k in ("scoring", "criteria") if k in s}   # file-wide, a task may override
         for d in s["tasks"]:
+            d = {**shared, **d}
             if d["id"] in out:
                 raise ValueError(f"duplicate task id {d['id']} in {f.name}")
             if "filler" in d:

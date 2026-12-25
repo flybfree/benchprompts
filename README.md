@@ -6,6 +6,7 @@ Coding prompts for comparing local models on identical tasks.
 - **Self-contained**: each prompt includes everything the model needs. No follow-up questions.
 - **Exact interface**: function/class names and signatures are fixed so a hidden test file can import `solution.py`.
 - **Single output**: the model returns one Python file in one fenced code block, no prose required.
+  (`preamble: none` prompts may also be answered with a bare, complete HTML document.)
 - **Stdlib only**, Python 3.10+.
 - **Objectively scorable**: pass/fail via tests (hidden from the model), not vibes.
 - **Tiered difficulty**: easy (1), medium (2), hard (3) to separate small and large models.
@@ -42,6 +43,7 @@ The preamble used is `preamble.<python|node|html>.md` by language.
 | 12 | js_deep_clone_equal | node | 2 | node tests |
 | 13 | py_ledger | python, 3 turns | 3 | unit tests per turn (cumulative) |
 | 14 | voxel_pagoda | html | 3 | static checks + manual look |
+| 15 | frigate | html (Three.js) | 3 | static checks + manual look |
 
 Static checks for HTML/WebGL only prove required pieces are present; open `solution.html` from the
 result folders to judge correctness visually.
@@ -49,7 +51,7 @@ result folders to judge correctness visually.
 ## Short task suites
 `suites/<category>.json` holds many short single-reply tasks per file, ported from
 [aibench](https://github.com/flybfree/AIBenchmarking): code_generation (6, incl. SQL), reasoning (33),
-summarization (3), long_context (5), creative_writing (4), tool_use (4), agents (3). The prompt files
+summarization (3), long_context (5), creative_writing (8), tool_use (4), agents (3). The prompt files
 above are category `coding`.
 
 - Each task runs like a prompt file named after its id, sent verbatim (no preamble) with its own
@@ -63,6 +65,12 @@ above are category `coding`.
   `max_turns`. Calls and results are saved to `t1/tools.json` and shown in the dashboard's **Tools** view.
 - Select with `--tags reasoning,summarization` or `--prompts reason_expert,code_sql`; `--tags coding`
   runs only the prompt files. With no filter, everything runs.
+
+### Creative writing
+Eight tasks: four short ones and four longer stories (`cw_long_*`, 1,200-2,000 words: fair-play mystery,
+two narrators, planted details that must pay off, four generations). Automated checks only cover length
+and required names or objects, so they show grey as "static". Score the writing in the dashboard under
+**Outputs -> Score**; each task's rubric is its `criteria` list in `suites/creative_writing.json`.
 
 ## Running
     cp endpoints.example.json endpoints.json   # edit: 1-2 OpenAI-compatible endpoints
@@ -81,12 +89,16 @@ Prompt t/s in the dashboard and `report.py` only counts requests whose prompt is
 mostly measure start-up delay; `results.csv` keeps every value). The `lc_long_log` task (~20k generated tokens,
 new first line each run so it isn't cached) is there to measure it.
 
+`report.py` accepts one or more runs and prints one block per machine, comparing the models run on it.
+Each block ends with the total time spent on every task (wall time and model-request time).
+The runner saves that report as `report.txt` in the run folder, and `rescore.py` refreshes it.
+
 Metrics: ttft_s, total_s, prompt_tps, decode_tps (server `timings` if available e.g. llama.cpp,
 else client-derived; see tps_source), prompt/completion tokens, compactions.
 
 ## Validate the tests / summarize
     python selftest.py                       # every check must pass its tests/<p>/reference/ solution
-    python report.py results/<run_id> --by category   # or lang | tags | tier | prompt
+    python report.py results/<run_id> [more runs] --by category   # or lang | tags | tier | prompt
 
 ## Multi-turn
 - **Scripted turns**: separate turns in a prompt file with a line `<!-- turn -->`. Turn 1 gets the
@@ -109,9 +121,15 @@ else client-derived; see tps_source), prompt/completion tokens, compactions.
 ## Dashboard
     python dashboard.py --open      # writes dashboard.html (self-contained) and opens it
     python dashboard.py --serve     # http://localhost:8765, re-reads results/ on every refresh
-What is compared is an **endpoint · model** pair (plus reasoning effort, if one pair was run at several),
-so old and new models on the same machine stay apart. Filter by run, category or language.
-Tabs: **Results** (one card per pair, a category scorecard, and a table either by prompt with mean,
+Models are only compared with other models on the same machine. A machine is identified by its graphics card
+(`MACHINES` in `dashboard.py`: the RTX 5090 is Prism, the RTX 4090 is Area51), so every endpoint name used
+on one machine falls in one group. Each machine gets its own
+section, chart scale and totals, and the two output panes show results from one machine. Within a machine
+the models are compared (split by reasoning effort or engine if one model was run with several);
+**Compare by** can regroup by engine (from `engine: ...` in the hardware notes). Filter by run, endpoint,
+model, engine, category or language; click a column header to sort.
+**Results -> Time per task** lists the time spent on every task, as a total or an average per attempt.
+Tabs: **Results** (one card per model, a category scorecard, and a table either by prompt with mean,
 spread and min-max across repeats, or one line per result), **Charts** (any metric, grouped by category
 or prompt), **Outputs** (two panes side by side: live sandboxed preview of HTML/WebGL output, code,
 raw response, tool calls, per-check pass/fail, compaction summaries). Deep links: `dashboard.html#outputs`.

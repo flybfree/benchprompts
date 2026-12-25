@@ -102,4 +102,12 @@ for label, text, spec, want in cases:
     ok = abs(s - want) < 1e-9 if want is not None else s < 1.0
     bad += not ok
     print(f"{'OK  ' if ok else 'FAIL'} case {label}: {s:.2f} ({note})")
+DOC = "<!DOCTYPE html>\n<html><body></body></html>"
+for label, got, want in [
+    ("bare HTML accepted for a verbatim prompt", runner.extract_code(DOC, True)[0], "html"),
+    ("bare HTML rejected when a fence was asked for", runner.extract_code(DOC)[0], None),
+    ("cut-off HTML rejected", runner.extract_code("<!DOCTYPE html>\n<html><body>", True)[0], None),
+]:
+    bad += got != want
+    print(f"{'OK  ' if got == want else 'FAIL'} case {label}")
 sys.exit(1 if bad else 0)

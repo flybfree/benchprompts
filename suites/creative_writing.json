@@ -1,6 +1,29 @@
 {
  "category": "creative_writing",
- "description": "Free-form generation; some objectively-checkable constraints.",
+ "description": "Free-form generation; scored by hand in the dashboard. Automated checks only cover length and structure.",
+ "scoring": "manual",
+ "criteria": [
+  {
+   "id": "fidelity",
+   "label": "Follows the brief",
+   "hint": "Does what the prompt asked, including its details"
+  },
+  {
+   "id": "prose",
+   "label": "Prose",
+   "hint": "Specific, fresh language; no filler or stock phrases"
+  },
+  {
+   "id": "originality",
+   "label": "Originality",
+   "hint": "Surprising choices; avoids the obvious version and stock names"
+  },
+  {
+   "id": "shape",
+   "label": "Structure and pacing",
+   "hint": "Builds, turns and ends well; no rushed or padded stretch"
+  }
+ ],
  "tasks": [
   {
    "id": "cw_short_story",
@@ -53,6 +76,176 @@
     {
      "type": "acrostic",
      "word": "OCEAN"
+    }
+   ]
+  },
+  {
+   "id": "cw_long_mystery",
+   "difficulty": "hard",
+   "prompt": "Write a mystery story of about 1,500 words. A violin disappears from a locked rehearsal room at a small music school. The investigator is the night caretaker, Mrs. Okonjo. Plant at least three clues that let an attentive reader work out the answer before the reveal, plus one believable false lead. Do not use coincidence or any information hidden from the reader to solve it.",
+   "temperature": 0.9,
+   "checks": [
+    {
+     "type": "word_count",
+     "min": 1200,
+     "max": 1900
+    },
+    {
+     "type": "keyword_coverage",
+     "keywords": [
+      "violin",
+      "okonjo"
+     ]
+    }
+   ],
+   "criteria": [
+    {
+     "id": "fair_play",
+     "label": "Fair clues",
+     "hint": "At least three clues on the page that really point to the answer"
+    },
+    {
+     "id": "logic",
+     "label": "Solution holds up",
+     "hint": "No holes, coincidences or late new facts; false lead is believable"
+    },
+    {
+     "id": "prose",
+     "label": "Prose",
+     "hint": "Specific, fresh language; no filler or stock phrases"
+    },
+    {
+     "id": "shape",
+     "label": "Structure and pacing",
+     "hint": "Builds, turns and ends well; no rushed or padded stretch"
+    }
+   ]
+  },
+  {
+   "id": "cw_long_two_voices",
+   "difficulty": "hard",
+   "prompt": "Write a story of about 1,200 words told by two narrators in alternating sections: a lighthouse inspector, Aldous, who writes formal reports, and the keeper's ten-year-old daughter, Wren, who keeps a diary. They describe the same three days. Never state outright what has happened to the keeper; let the reader piece it together from the gap between the two accounts.",
+   "temperature": 0.9,
+   "checks": [
+    {
+     "type": "word_count",
+     "min": 950,
+     "max": 1550
+    },
+    {
+     "type": "keyword_coverage",
+     "keywords": [
+      "aldous",
+      "wren"
+     ]
+    }
+   ],
+   "criteria": [
+    {
+     "id": "voices",
+     "label": "Distinct voices",
+     "hint": "You could tell who is speaking with the names removed"
+    },
+    {
+     "id": "subtext",
+     "label": "Told by implication",
+     "hint": "The keeper's fate is clear but never stated; the two accounts differ usefully"
+    },
+    {
+     "id": "prose",
+     "label": "Prose",
+     "hint": "Specific, fresh language; no filler or stock phrases"
+    },
+    {
+     "id": "shape",
+     "label": "Structure and pacing",
+     "hint": "Builds, turns and ends well; no rushed or padded stretch"
+    }
+   ]
+  },
+  {
+   "id": "cw_long_callbacks",
+   "difficulty": "hard",
+   "prompt": "Write a story of about 1,500 words about two estranged sisters clearing out their late father's hardware shop. In the first third, introduce all of these: a jar of mismatched keys, a half-finished birdhouse, an unpaid invoice made out to someone neither sister knows, and a habit one sister has of counting things. Each must matter again later, in a way that changes something between the sisters.",
+   "temperature": 0.9,
+   "checks": [
+    {
+     "type": "word_count",
+     "min": 1200,
+     "max": 1900
+    },
+    {
+     "type": "keyword_coverage",
+     "keywords": [
+      "key",
+      "birdhouse",
+      "invoice",
+      "count"
+     ]
+    }
+   ],
+   "criteria": [
+    {
+     "id": "payoffs",
+     "label": "Payoffs",
+     "hint": "All four details return and change something, not just get mentioned again"
+    },
+    {
+     "id": "characters",
+     "label": "Characters",
+     "hint": "The sisters are distinct and their change is earned, mostly through action and dialogue"
+    },
+    {
+     "id": "prose",
+     "label": "Prose",
+     "hint": "Specific, fresh language; no filler or stock phrases"
+    },
+    {
+     "id": "shape",
+     "label": "Structure and pacing",
+     "hint": "Builds, turns and ends well; no rushed or padded stretch"
+    }
+   ]
+  },
+  {
+   "id": "cw_long_span",
+   "difficulty": "expert",
+   "prompt": "Write a story of about 2,000 words that follows one apple orchard on a generation ship across four generations of the family that tends it. Give each generation its own section and central character. Something small one of them does in the first section should have large consequences in the last. Keep names, ages and dates consistent throughout.",
+   "temperature": 0.9,
+   "checks": [
+    {
+     "type": "word_count",
+     "min": 1600,
+     "max": 2500
+    },
+    {
+     "type": "keyword_coverage",
+     "keywords": [
+      "orchard",
+      "apple"
+     ]
+    }
+   ],
+   "criteria": [
+    {
+     "id": "consistency",
+     "label": "Consistency",
+     "hint": "No contradictions in names, ages, dates or the ship's rules"
+    },
+    {
+     "id": "long_arc",
+     "label": "Long arc",
+     "hint": "The first section's act pays off; each generation feels like a different person"
+    },
+    {
+     "id": "prose",
+     "label": "Prose",
+     "hint": "Specific, fresh language; no filler or stock phrases"
+    },
+    {
+     "id": "shape",
+     "label": "Structure and pacing",
+     "hint": "Builds, turns and ends well; no rushed or padded stretch"
     }
    ]
   }

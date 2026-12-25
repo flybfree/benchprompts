@@ -11,6 +11,7 @@ The page is self-contained (all results embedded). Generated HTML solutions are 
 sandboxed iframe (scripts allowed, no same-origin access).
 """
 import csv, json, re, sys, webbrowser
+from urllib.parse import urlsplit
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
@@ -64,13 +65,48 @@ def drop_short_prompt_tps(d, rows):
     return rows
 
 
+def add_model_time(d, rows):
+    """model_s: time spent in model requests (turns.csv), so without the time taken to run checks."""
+    spent = {}
+    if (d / "turns.csv").exists():
+        for t in csv.DictReader(open(d / "turns.csv", encoding="utf-8")):
+            key = (t["endpoint"], t["prompt"], t["repeat"])
+            spent[key] = spent.get(key, 0) + float(t["total_s"] or 0)
+    for r in rows:
+        s = spent.get((r["endpoint"], r["prompt"], r["repeat"]))
+        r["model_s"] = "" if s is None else round(s, 3)
+
+
+# The graphics card identifies the machine: Prism is always the 5090 and Area51 the 4090, whatever the
+# endpoint is called in the config. An unlisted card is told apart by its server address.
+MACHINES = {"RTX 5090": "Prism", "RTX 4090": "Area51"}
+
+
+def add_machine(meta, rows):
+    """machine: the server a row ran on. Results are only ever compared within one machine; the endpoint
+    names in the config are labels, and several of them can point at the same server."""
+    eps = meta.get("endpoints") or meta.get("config", {}).get("endpoints") or []
+    hosts = {e.get("name"): urlsplit(e.get("base_url") or e.get("url") or "").hostname for e in eps if isinstance(e, dict)}
+    for r in rows:
+        hw = f"{r.get('gpu') or ''} {r['vram_gb'] + 'GB' if r.get('vram_gb') else ''}".strip()
+        name = MACHINES.get(r.get("gpu"))
+        r["machine"] = f"{name} ({hw})" if name else " @ ".join(x for x in (hw, hosts.get(r["endpoint"])) if x) or r["endpoint"]
+    return rows
+
+
+def load_meta(d):
+    try:
+        return json.loads((d / "run_meta.json").read_text(encoding="utf-8"))
+    except Exception:
+        return {}
+
+
 def load_run(d):
     rows = list(csv.DictReader(open(d / "results.csv", encoding="utf-8"))) if (d / "results.csv").exists() else []
     drop_short_prompt_tps(d, rows)
-    try:
-        meta = json.loads((d / "run_meta.json").read_text(encoding="utf-8"))
-    except Exception:
-        meta = {}
+    add_model_time(d, rows)
+    meta = load_meta(d)
+    add_machine(meta, rows)
     convs = {}
     for r in rows:
         cd = d / r["endpoint"] / f"{r['prompt']}_r{r['repeat']}"
@@ -112,12 +148,15 @@ def build_data():
     runs = [load_run(d) for d in sorted(RESULTS.iterdir()) if d.is_dir() and (d / "results.csv").exists()] if RESULTS.exists() else []
     prompts = {p.stem: read(p) for p in sorted((ROOT / "prompts").glob("*.md"))}
     pm = prompt_meta()
+    rubrics = load_rubrics()
     for name, task in suites.load_tasks().items():
         system = task.d.get("system")
         tools = ", ".join(t["function"]["name"] for t in task.d.get("tools", []))
         prompts[name] = (f"[system] {system}\n\n" if system else "") + task.d["prompt"] + (f"\n\n[tools] {tools}" if tools else "")
         pm[name] = task.meta
-    return {"runs": runs, "prompts": prompts, "rubrics": load_rubrics(), "scores": load_scores(), "promptMeta": pm}
+        if task.d.get("criteria"):
+            rubrics[name] = task.d["criteria"]
+    return {"runs": runs, "prompts": prompts, "rubrics": rubrics, "scores": load_scores(), "promptMeta": pm}
 
 
 def render():

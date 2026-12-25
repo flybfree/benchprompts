@@ -1,0 +1,47 @@
+[
+ {
+  "id": "renders",
+  "label": "Loads and runs",
+  "hint": "Opens directly in Chrome, no console errors, smooth frame rate"
+ },
+ {
+  "id": "ocean",
+  "label": "Ocean",
+  "hint": "Convincing Gerstner swell, sky reflection, teal scattering, sun-glitter trail"
+ },
+ {
+  "id": "wake",
+  "label": "Bow wave and wake",
+  "hint": "Foam follows the hull and reacts to ship speed"
+ },
+ {
+  "id": "motion",
+  "label": "Buoyancy and motion",
+  "hint": "Hull sits in the water and pitches, rolls and heaves with the waves and wind"
+ },
+ {
+  "id": "ship",
+  "label": "Frigate model",
+  "hint": "Three masts, striped hull, gunports and cannons, stern gallery, rigging, flag"
+ },
+ {
+  "id": "sails",
+  "label": "Sails",
+  "hint": "Billowing, backlit canvas; All Sail, Topsails and Furled animate correctly"
+ },
+ {
+  "id": "sky",
+  "label": "Sky and lighting",
+  "hint": "Clouds, sunrise-to-night sun, tone mapping, soft shadows"
+ },
+ {
+  "id": "hud",
+  "label": "HUD and cameras",
+  "hint": "All nine views frame well; sliders, auto-orbit, pause, quality and FPS work"
+ },
+ {
+  "id": "visual",
+  "label": "Visual polish",
+  "hint": "Photorealistic impression and cohesive composition"
+ }
+]

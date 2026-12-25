@@ -16,7 +16,7 @@ Multi-turn:
   * Compaction: when the conversation would exceed compact_at * context_tokens, the model is
     asked to summarize it and the conversation restarts from that summary. Counted and timed.
 """
-import argparse, csv, hashlib, json, re, subprocess, sys, threading, time, urllib.request
+import argparse, csv, hashlib, json, os, re, subprocess, sys, threading, time, urllib.request
 from datetime import datetime
 from pathlib import Path
 
@@ -172,10 +172,15 @@ def metrics(m):
 
 
 # ---------------------------------------------------------------- code + tests
-def extract_code(text):
-    """First fenced block. Returns (lang, code) or (None, None)."""
+def extract_code(text, bare_html=False):
+    """First fenced block. Returns (lang, code) or (None, None). With bare_html, a reply that is
+    nothing but a complete HTML document counts too (verbatim prompts may not ask for a fence)."""
     mt = re.search(r"```([\w+#-]*)[^\n]*\n(.*?)```", text, re.S)
-    return (mt.group(1).lower(), mt.group(2)) if mt else (None, None)
+    if mt:
+        return mt.group(1).lower(), mt.group(2)
+    if bare_html and re.fullmatch(r"\s*(<!doctype html|<html)\b.*</html>\s*", text, re.S | re.I):
+        return "html", text.strip() + "\n"
+    return None, None
 
 
 def run_tests(prompt_name, outdir, turn):
@@ -332,7 +337,7 @@ def run_conversation(ep, pf, rep, cfg, run_dir, run_id, hw):
                 if task and task.d.get("tools"):
                     (tdir / "tools.json").write_text(json.dumps(
                         {"calls": tool_calls, "transcript": transcript}, indent=1), encoding="utf-8")
-                lang, code = extract_code(answer)
+                lang, code = extract_code(answer, meta.get("preamble") == "none")
                 passed, total, failed = 0, None, []
                 if code:
                     (tdir / ("solution." + EXT.get(lang, lang or "txt"))).write_text(code, encoding="utf-8")
@@ -407,6 +412,19 @@ def worker(ep, prompts, cfg, run_dir, run_id, writers, files, lock):
                       f"{row['error'] or ''}", flush=True)
 
 
+def write_report(run_dir):
+    """Save report.py's summary and per-task times as <run_dir>/report.txt. A failure is only
+    reported: the run's results are already on disk."""
+    p = subprocess.run([sys.executable, str(ROOT / "report.py"), str(run_dir), "--by", "category"],
+                       capture_output=True, text=True, encoding="utf-8",
+                       env={**os.environ, "PYTHONIOENCODING": "utf-8"})
+    if p.returncode:
+        print("report failed:", p.stderr.strip()[-300:])
+        return
+    (run_dir / "report.txt").write_text(p.stdout, encoding="utf-8")
+    print("report ->", run_dir / "report.txt")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("config")
@@ -457,6 +475,7 @@ def main():
         ts = [threading.Thread(target=worker, args=(e, prompts, cfg, run_dir, run_id, (w1, w2), (f1, f2), lock))
               for e in eps]
         [t.start() for t in ts]; [t.join() for t in ts]
+    write_report(run_dir)
     print("done ->", run_dir)
 
 

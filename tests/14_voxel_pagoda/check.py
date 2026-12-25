@@ -11,7 +11,7 @@ except Exception:
 lower = html.lower()
 checks = {
     "html_document": "<html" in lower and "<script" in lower and "<body" in lower,
-    "3d_canvas": "<canvas" in lower and any(x in lower for x in ("webgl", "three.js", "three.min.js", "three.module.js")),
+    "3d_canvas": any(x in lower for x in ("webgl", "three.js", "three.min.js", "three.module.js")),  # libraries create the <canvas> at runtime
     "animation": "requestanimationframe" in lower or "setanimationloop" in lower,
     "voxel_geometry": any(x in lower for x in ("instancedmesh", "boxgeometry", "voxel", "cube")),
     "scene_content": all(x in lower for x in ("pagoda", "garden")) and any(x in lower for x in ("cherry", "blossom", "sakura")),

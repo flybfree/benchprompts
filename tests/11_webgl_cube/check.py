@@ -2,6 +2,12 @@ import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from _common import *
+def _buffer_count(hl):
+    """Buffers created: direct createBuffer calls, or calls to a helper function that wraps one."""
+    n = hl.count("createbuffer")
+    for m in re.finditer(r"function\s+(\w+)\s*\([^)]*\)\s*\{[^}]*?createbuffer", hl):
+        n = max(n, len(re.findall(r"\b" + m.group(1) + r"\s*\(", hl)) - 1)   # minus the definition itself
+    return n
 def b(h, hl):
     d = COMMON_HTML(hl)
     d.update({
@@ -10,7 +16,7 @@ def b(h, hl):
       "compile_link_errors": all(x in hl for x in ["compileshader", "linkprogram", "getshaderinfolog"]),
       "depth": "depth_test" in hl and "depth_buffer_bit" in hl and "color_buffer_bit" in hl,
       "index_buffer": "element_array_buffer" in hl and "drawelements" in hl,
-      "buffers": hl.count("createbuffer") >= 2 and "bufferdata" in hl,
+      "buffers": _buffer_count(hl) >= 2 and "bufferdata" in hl,
       "attribs": "vertexattribpointer" in hl and (hl.count("vertexattribpointer") >= 3 or len(re.findall(r"attribute\s+vec", hl)) >= 3),
       "perspective": "math.tan" in hl,
       "matrix_uniform": "uniformmatrix4fv" in hl,
