@@ -102,6 +102,16 @@ for label, text, spec, want in cases:
     ok = abs(s - want) < 1e-9 if want is not None else s < 1.0
     bad += not ok
     print(f"{'OK  ' if ok else 'FAIL'} case {label}: {s:.2f} ({note})")
+ANS = {"type": "answer_match", "answers": ["7350"]}
+for label, text, want in [
+    ("boxed answer before a closing bracket", "so\n\\[\n\\boxed{7350}\n\\]", 1.0),
+    ("boxed answer with a thousands separator", "$$\\boxed{7{,}350}$$", 1.0),
+    ("wrong boxed answer still fails", "7350 appears here\n\\[\n\\boxed{70}\n\\]", 0.0),
+    ("an early box does not override the final line", "\\boxed{70}\nso the total is\n7350", 1.0),
+]:
+    s, note = suite_checks.CHECKS["answer_match"](text, ANS)
+    bad += s != want
+    print(f"{'OK  ' if s == want else 'FAIL'} case {label}: {s:.2f} ({note})")
 DOC = "<!DOCTYPE html>\n<html><body></body></html>"
 for label, got, want in [
     ("bare HTML accepted for a verbatim prompt", runner.extract_code(DOC, True)[0], "html"),

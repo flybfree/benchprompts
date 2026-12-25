@@ -177,6 +177,19 @@ def check_sql_sqlite(text: str, spec: dict) -> tuple[float, str]:
 
 # --- text / format checks -------------------------------------------------
 
+def last_boxed(text: str) -> tuple[str, str] | None:
+    """(content, what follows) of the last LaTeX \\boxed{...}, matching nested braces."""
+    start = text.rfind("\\boxed{")
+    if start < 0:
+        return None
+    begin, depth = start + len("\\boxed{"), 1
+    for i in range(begin, len(text)):
+        depth += {"{": 1, "}": -1}.get(text[i], 0)
+        if not depth:
+            return text[begin:i], text[i + 1:]
+    return None
+
+
 def check_answer_match(text: str, spec: dict) -> tuple[float, str]:
     """For reasoning tasks: is the correct final answer present? `answers` lists
     acceptable answer strings (bare values, no '$'). Matching is word-boundary
@@ -201,6 +214,16 @@ def check_answer_match(text: str, spec: dict) -> tuple[float, str]:
     #    and "Final Answer:\n160" where the value is on its own line).
     if lines and found(lines[-1]):
         return 1.0, f"answer '{answers[0]}' on the final line"
+    # A LaTeX \boxed{} answer, usually followed by a line that only closes the maths. When nothing
+    # else follows, it is the stated answer, right or wrong.
+    boxed = last_boxed(text)
+    if boxed:
+        content, rest = boxed
+        ends_reply = not re.sub(r"\\\]|\\\)|[\s$*._`]", "", rest)
+        if ends_reply:
+            if found(content.replace("{,}", "")):
+                return 1.0, f"answer '{answers[0]}' boxed as the final answer"
+            return 0.0, f"boxed a different final answer than '{answers[0]}'"
     # 2) Explicit final-answer marker: score strictly on the marker line plus
     #    everything after it, so a stated wrong answer is wrong even if the right
     #    value appears earlier in the working.
